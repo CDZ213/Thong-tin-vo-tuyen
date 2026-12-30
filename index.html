@@ -1,0 +1,2130 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="theme-color" content="#f5f7fc">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Sóng Âm Lab Mobile · 2-FSK / 4-FSK</title>
+<style>
+  :root {
+    --bg: #f5f7fc;
+    --card: #ffffff;
+    --border: #dfe5f0;
+    --lavender: #d9d1f5;
+    --lavender-hover: #c9bef0;
+    --mint: #ccebe0;
+    --mint-hover: #b6e2d3;
+    --coral: #f7d9d9;
+    --coral-hover: #f2c2c2;
+    --pill: #e6edf7;
+    --text: #333b4f;
+    --muted: #64708a;
+    --blue: #407da8;
+    --purple: #8063ab;
+    --ok: #267358;
+    --err: #b83b46;
+    --radius: 14px;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    margin: 0; padding: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    background: var(--bg); color: var(--text);
+    min-height: 100vh;
+  }
+
+  /* Header */
+  .topbar {
+    position: sticky; top: 0; z-index: 30;
+    background: rgba(245, 247, 252, 0.94);
+    backdrop-filter: blur(10px);
+    border-bottom: 1px solid var(--border);
+    padding: 10px 14px;
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  }
+  .brand h1 {
+    margin: 0; font-size: 19px; font-weight: 800; letter-spacing: 0.4px;
+  }
+  .brand p {
+    margin: 2px 0 0; font-size: 11.5px; color: var(--muted);
+  }
+  .btn-stop {
+    background: var(--coral); color: #6e1f26;
+    border: 1px solid #ebbcbc; border-radius: 10px;
+    padding: 9px 15px; font-size: 13px; font-weight: 800;
+    cursor: pointer; flex-shrink: 0;
+    transition: transform .08s, background .15s;
+  }
+  .btn-stop:active { transform: scale(0.96); background: var(--coral-hover); }
+
+  /* Pipeline strip */
+  .pipeline {
+    display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px;
+    padding: 8px 12px 0; max-width: 1280px; margin: 0 auto;
+  }
+  .pipe-step {
+    background: var(--pill); color: var(--text);
+    border-radius: 9px; padding: 6px 4px;
+    text-align: center; font-size: 10.5px; font-weight: 700;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+
+  /* Status bar */
+  .statusbar {
+    max-width: 1280px; margin: 8px auto 0; padding: 0 12px;
+  }
+  .status-box {
+    background: #e6f0ed; border: 1px solid #cde2db;
+    border-radius: 10px; padding: 9px 12px;
+    font-size: 12.5px; line-height: 1.4; color: var(--text);
+    display: flex; flex-direction: column; gap: 6px;
+  }
+  .progress-track {
+    width: 100%; height: 5px; background: #d4e3df; border-radius: 99px;
+    overflow: hidden; display: none;
+  }
+  .progress-track.active { display: block; }
+  .progress-fill {
+    height: 100%; width: 0%; background: var(--blue);
+    transition: width 0.12s linear;
+  }
+
+  /* Main layout */
+  .app-shell {
+    max-width: 1280px; margin: 10px auto 84px; padding: 0 12px;
+  }
+  .panel { display: none; }
+  .panel.active { display: block; }
+
+  .card {
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 14px; margin-bottom: 12px;
+    box-shadow: 0 2px 8px rgba(51, 59, 79, 0.04);
+  }
+  .card-title {
+    margin: 0 0 10px; font-size: 13px; font-weight: 800;
+    text-transform: uppercase; letter-spacing: 0.4px; color: var(--text);
+  }
+
+  textarea, select, input[type="number"], input[type="range"] {
+    font-family: inherit; color: var(--text);
+  }
+  textarea {
+    width: 100%; min-height: 92px; padding: 10px 12px;
+    border: 1px solid var(--border); border-radius: 10px;
+    font-size: 15px; resize: vertical; background: #fcfdff;
+  }
+  textarea:focus, select:focus, input:focus {
+    outline: 2px solid var(--lavender); border-color: var(--purple);
+  }
+
+  .form-row {
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 10px; margin-top: 10px;
+  }
+  .form-row label {
+    font-size: 13px; font-weight: 600; color: var(--text);
+  }
+  .form-row select, .form-row input[type="number"] {
+    width: 54%; padding: 8px 10px; border: 1px solid var(--border);
+    border-radius: 9px; background: #fcfdff; font-size: 13.5px;
+  }
+  .range-wrap {
+    width: 54%; display: flex; align-items: center; gap: 8px;
+  }
+  .range-wrap input[type="range"] { flex: 1; accent-color: var(--purple); }
+  .range-val { font-size: 13px; font-weight: 700; min-width: 34px; text-align: right; }
+
+  .info-strip {
+    margin-top: 10px; padding: 9px 11px; border-radius: 10px;
+    background: #f4f6fb; border: 1px dashed #cfd8e8;
+    font-size: 12.5px; line-height: 1.45; color: var(--text);
+  }
+
+  .btn-stack { display: flex; flex-direction: column; gap: 8px; margin-top: 12px; }
+  .btn-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .btn {
+    border: 1px solid transparent; border-radius: 11px;
+    padding: 11px 12px; font-size: 13.5px; font-weight: 700;
+    cursor: pointer; text-align: center; color: var(--text);
+    transition: transform .08s, filter .12s;
+  }
+  .btn:active { transform: scale(0.98); filter: brightness(0.95); }
+  .btn-lav { background: var(--lavender); border-color: #c7bce9; }
+  .btn-mint { background: var(--mint); border-color: #b1decb; }
+  .btn-soft { background: #e8ecf5; border-color: #d3dbea; }
+  .btn-sm { padding: 9px 10px; font-size: 12.5px; }
+
+  .note-list {
+    margin: 10px 0 0; padding-left: 17px;
+    font-size: 12px; color: var(--muted); line-height: 1.5;
+  }
+
+  /* Plots */
+  .subtabs {
+    display: flex; gap: 6px; margin-bottom: 10px;
+  }
+  .subtab {
+    flex: 1; padding: 8px 10px; border-radius: 10px;
+    border: 1px solid var(--border); background: #fff;
+    font-size: 12.5px; font-weight: 700; color: var(--muted); cursor: pointer;
+  }
+  .subtab.active {
+    background: var(--lavender); color: var(--text); border-color: #bfb2ea;
+  }
+  .plot-grid {
+    display: grid; grid-template-columns: 1fr; gap: 10px;
+  }
+  .plot-card {
+    background: #fff; border: 1px solid var(--border);
+    border-radius: 12px; padding: 10px;
+  }
+  .plot-title {
+    font-size: 12.5px; font-weight: 700; margin: 0 0 6px; color: var(--text);
+  }
+  canvas.plot {
+    width: 100%; height: 175px; display: block;
+    background: #fcfcff; border: 1px solid #ebeff7; border-radius: 8px;
+  }
+
+  /* Output boxes */
+  .rx-text {
+    width: 100%; min-height: 100px; padding: 12px;
+    border-radius: 10px; border: 1px solid var(--border);
+    background: #f9fbff; font-size: 16px; line-height: 1.5;
+    white-space: pre-wrap; word-break: break-word;
+  }
+  .rx-text.ok { border-color: #8fd1b9; background: #f3fbf7; }
+  .rx-report {
+    font-size: 12.5px; line-height: 1.55; color: var(--text);
+    background: #f6f8fc; border: 1px solid var(--border);
+    border-radius: 10px; padding: 10px 12px; white-space: pre-line;
+  }
+  .rx-bits {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 11.5px; word-break: break-all; line-height: 1.5;
+    background: #f7f8fc; border: 1px solid var(--border);
+    border-radius: 10px; padding: 9px 10px; color: var(--text);
+  }
+
+  /* Bottom navigation (mobile) */
+  .bottom-nav {
+    position: fixed; bottom: 0; left: 0; right: 0; z-index: 40;
+    background: rgba(255, 255, 255, 0.96);
+    backdrop-filter: blur(10px);
+    border-top: 1px solid var(--border);
+    display: grid; grid-template-columns: repeat(4, 1fr);
+    padding: 6px 6px calc(6px + env(safe-area-inset-bottom));
+    gap: 4px;
+  }
+  .nav-btn {
+    border: none; background: transparent; border-radius: 10px;
+    padding: 7px 4px; cursor: pointer;
+    display: flex; flex-direction: column; align-items: center; gap: 2px;
+    color: var(--muted); font-size: 11px; font-weight: 700;
+  }
+  .nav-btn .ico { font-size: 17px; line-height: 1; }
+  .nav-btn.active {
+    background: var(--pill); color: var(--text);
+  }
+
+  /* Desktop enhancement */
+  @media (min-width: 900px) {
+    .plot-grid { grid-template-columns: 1fr 1fr; }
+    .pipe-step { font-size: 12px; padding: 8px 6px; }
+    .app-shell { margin-bottom: 30px; }
+    .bottom-nav {
+      position: static; max-width: 1280px; margin: 10px auto 0;
+      border: 1px solid var(--border); border-radius: 12px; padding: 6px;
+    }
+    .nav-btn { flex-direction: row; justify-content: center; gap: 6px; font-size: 13px; padding: 9px; }
+  }
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="brand">
+    <h1>SÓNG ÂM LAB</h1>
+    <p>2-FSK · 4-FSK · Hamming(7,4) · CRC-16 · Tương thích MATLAB v2</p>
+  </div>
+  <button class="btn-stop" id="btnStop" title="Dừng phát, hoặc dừng thu và bắt đầu giải mã">DỪNG</button>
+</header>
+
+<div class="pipeline">
+  <div class="pipe-step">01 VĂN BẢN</div>
+  <div class="pipe-step">02 BIT &amp; FEC</div>
+  <div class="pipe-step">03 SÓNG FSK</div>
+  <div class="pipe-step">04 THU &amp; CRC</div>
+</div>
+
+<div class="statusbar">
+  <div class="status-box">
+    <div id="statusText">Sẵn sàng. Chuẩn bị tín hiệu để phát, hoặc mở tab THU để ghi âm / mở file WAV.</div>
+    <div class="progress-track" id="progressTrack"><div class="progress-fill" id="progressFill"></div></div>
+  </div>
+</div>
+
+<nav class="bottom-nav" id="mainNav">
+  <button class="nav-btn active" data-tab="phat"><span class="ico">📡</span><span>PHÁT</span></button>
+  <button class="nav-btn" data-tab="thu"><span class="ico">🎙️</span><span>THU</span></button>
+  <button class="nav-btn" data-tab="dothi"><span class="ico">📈</span><span>ĐỒ THỊ</span></button>
+  <button class="nav-btn" data-tab="ketqua"><span class="ico">💬</span><span>KẾT QUẢ</span></button>
+</nav>
+
+<main class="app-shell">
+  <!-- TAB PHÁT -->
+  <section class="panel active" id="panel-phat">
+    <div class="card">
+      <h2 class="card-title">Văn bản cần phát (UTF-8)</h2>
+      <textarea id="txtInput" placeholder="Nhập văn bản tiếng Việt hoặc tiếng Anh...">Hello World! Sóng Âm Lab 6093</textarea>
+
+      <div class="form-row">
+        <label for="selM">Điều chế dữ liệu</label>
+        <select id="selM">
+          <option value="4" selected>4-FSK · 160 bit/s (80 baud)</option>
+          <option value="2">2-FSK · 80 bit/s (80 baud)</option>
+        </select>
+      </div>
+
+      <div class="form-row">
+        <label for="selBaud">Tốc độ Baud</label>
+        <select id="selBaud">
+          <option value="40">40 baud (siêu bền)</option>
+          <option value="80" selected>80 baud (mặc định)</option>
+          <option value="100">100 baud</option>
+          <option value="160">160 baud</option>
+          <option value="200">200 baud</option>
+          <option value="400">400 baud (nhanh)</option>
+        </select>
+      </div>
+
+      <div class="form-row">
+        <label for="selRepeat">Số lượt phát</label>
+        <select id="selRepeat">
+          <option value="1" selected>1 lượt</option>
+          <option value="2">2 lượt (Chase Combining)</option>
+          <option value="3">3 lượt (Chống nhiễu cao)</option>
+        </select>
+      </div>
+
+      <div class="form-row">
+        <label for="rngGain">Biên độ phát</label>
+        <div class="range-wrap">
+          <input type="range" id="rngGain" min="0.1" max="1.0" step="0.05" value="0.8">
+          <span class="range-val" id="gainVal">0.80</span>
+        </div>
+      </div>
+
+      <div class="info-strip" id="txInfo">Chưa chuẩn bị tín hiệu.</div>
+
+      <div class="btn-stack">
+        <button class="btn btn-lav" id="btnPrepare">1. CHUẨN BỊ &amp; XEM TÍN HIỆU</button>
+        <button class="btn btn-mint" id="btnPlay">2. PHÁT QUA LOA</button>
+        <div class="btn-grid">
+          <button class="btn btn-soft btn-sm" id="btnSaveTxWav">Lưu WAV phát</button>
+          <button class="btn btn-soft btn-sm" id="btnSimLoop">Thử kênh mô phỏng</button>
+        </div>
+      </div>
+
+      <ul class="note-list">
+        <li>Giao thức giống hệt bản MATLAB <b>Phiên bản 2</b> (tần số 2400–3600 Hz, Chirp 1900–4300 Hz): điện thoại và MATLAB có thể phát/thu qua lại cho nhau.</li>
+        <li>160 / 80 bit/s là tốc độ bit điều chế thô; tốc độ dữ liệu hữu ích thấp hơn do Hamming(7,4), Header lặp 3 lần và khoảng nghỉ chống vọng.</li>
+      </ul>
+    </div>
+
+    <div class="card">
+      <h2 class="card-title">Tham số kênh mô phỏng (thử nhanh trên 1 máy)</h2>
+      <div class="form-row">
+        <label for="simSnr">Nhiễu trắng SNR (dB)</label>
+        <input type="number" id="simSnr" value="12" min="-5" max="40" step="1">
+      </div>
+      <div class="form-row">
+        <label for="simEcho">Biên độ tiếng vọng (6 ms)</label>
+        <input type="number" id="simEcho" value="0.25" min="0" max="0.8" step="0.05">
+      </div>
+      <div class="form-row">
+        <label for="simPpm">Lệch đồng hồ (ppm)</label>
+        <input type="number" id="simPpm" value="100" min="-350" max="350" step="20">
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB THU -->
+  <section class="panel" id="panel-thu">
+    <div class="card">
+      <h2 class="card-title">Máy thu tự nhận dạng 2-FSK / 4-FSK &amp; Baud</h2>
+      <div class="form-row">
+        <label for="selRxBaud">Tốc độ Baud thu</label>
+        <select id="selRxBaud">
+          <option value="0" selected>Tự động (40–400)</option>
+          <option value="40">40 baud</option>
+          <option value="80">80 baud</option>
+          <option value="100">100 baud</option>
+          <option value="160">160 baud</option>
+          <option value="200">200 baud</option>
+          <option value="400">400 baud</option>
+        </select>
+      </div>
+      <div class="form-row">
+        <label for="numMaxSec">Giới hạn thu (giây)</label>
+        <input type="number" id="numMaxSec" value="30" min="5" max="300" step="5">
+      </div>
+
+      <div class="info-strip" id="rxInfo">Chưa có dữ liệu thu. Bấm BẮT ĐẦU THU ở máy B trước, rồi PHÁT ở máy A. Khi máy A phát xong, bấm DỪNG ở góc trên để giải mã.</div>
+
+      <div class="btn-stack">
+        <button class="btn btn-mint" id="btnRecord">BẮT ĐẦU THU TỪ MICRO</button>
+        <button class="btn btn-lav" id="btnLoadWav">Mở WAV đường truyền &amp; giải mã</button>
+        <input type="file" id="fileWav" accept=".wav,audio/wav,audio/x-wav" style="display:none">
+        <div class="btn-grid">
+          <button class="btn btn-soft btn-sm" id="btnSaveRxWav">Lưu WAV thu</button>
+          <button class="btn btn-soft btn-sm" id="btnDecodeAgain">Giải mã lại</button>
+        </div>
+      </div>
+
+      <ul class="note-list">
+        <li>Trên điện thoại, quyền <b>Micro</b> yêu cầu mở qua <b>HTTPS</b> (như GitHub Pages) hoặc <code>localhost</code>. Trình duyệt sẽ tự tắt khử ồn/vọng để giữ nguyên sóng FSK.</li>
+        <li>Máy thu chỉ công bố văn bản khi thu đủ gói và <b>CRC-16 toàn bản tin đạt</b>.</li>
+        <li>Có thể thử không cần micro: bấm <b>Lưu WAV phát</b> (hoặc <b>Thử kênh mô phỏng</b>) ở tab PHÁT, rồi mở lại file WAV tại đây.</li>
+      </ul>
+    </div>
+
+    <div class="card">
+      <h2 class="card-title">Sóng Micro trực tiếp / Tín hiệu thu</h2>
+      <canvas class="plot" id="cvLiveMic"></canvas>
+    </div>
+  </section>
+
+  <!-- TAB ĐỒ THỊ -->
+  <section class="panel" id="panel-dothi">
+    <div class="subtabs">
+      <button class="subtab active" data-sub="txPlots">Đồ thị PHÁT (6)</button>
+      <button class="subtab" data-sub="rxPlots">Đồ thị THU (4)</button>
+    </div>
+
+    <div id="txPlots" class="plot-grid">
+      <div class="plot-card"><div class="plot-title">1. Văn bản → byte UTF-8 (tối đa 64 byte)</div><canvas class="plot" id="cvTxBytes"></canvas></div>
+      <div class="plot-card"><div class="plot-title">2. Bit nguồn (64 bit đầu)</div><canvas class="plot" id="cvTxBits"></canvas></div>
+      <div class="plot-card"><div class="plot-title">3. Mã Hamming(7,4) đã xen kẽ (gói 1)</div><canvas class="plot" id="cvTxHamming"></canvas></div>
+      <div class="plot-card"><div class="plot-title" id="lblTxWave">4. Sóng FSK · 8 ký hiệu đầu của payload</div><canvas class="plot" id="cvTxWave"></canvas></div>
+      <div class="plot-card"><div class="plot-title">5. Các sóng mang cơ sở (phóng to 2.5 ms)</div><canvas class="plot" id="cvTxCarriers"></canvas></div>
+      <div class="plot-card"><div class="plot-title">6. Phổ phần dữ liệu phát (0–5000 Hz, dB)</div><canvas class="plot" id="cvTxSpec"></canvas></div>
+    </div>
+
+    <div id="rxPlots" class="plot-grid" style="display:none">
+      <div class="plot-card"><div class="plot-title">1. Tín hiệu thu trước lọc</div><canvas class="plot" id="cvRxRaw"></canvas></div>
+      <div class="plot-card"><div class="plot-title">2. Sau lọc thông dải 2 tầng (1850–4350 Hz)</div><canvas class="plot" id="cvRxFilt"></canvas></div>
+      <div class="plot-card"><div class="plot-title">3. Tìm đầu gói bằng tương quan Chirp phức</div><canvas class="plot" id="cvRxSync"></canvas></div>
+      <div class="plot-card"><div class="plot-title" id="lblRxBits">4. Bit khôi phục sau Hamming &amp; CRC</div><canvas class="plot" id="cvRxBits"></canvas></div>
+    </div>
+  </section>
+
+  <!-- TAB KẾT QUẢ -->
+  <section class="panel" id="panel-ketqua">
+    <div class="card">
+      <h2 class="card-title">Nội dung văn bản nhận được</h2>
+      <div class="rx-text" id="rxText">Văn bản nhận được sẽ xuất hiện ở đây sau khi giải mã thành công.</div>
+      <div class="btn-grid" style="margin-top:10px">
+        <button class="btn btn-soft btn-sm" id="btnCopyText">Sao chép văn bản</button>
+        <button class="btn btn-mint btn-sm" id="btnSaveText">Lưu file .txt (UTF-8)</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2 class="card-title">Báo cáo giải mã</h2>
+      <div class="rx-report" id="rxReport">Chưa giải mã.</div>
+    </div>
+
+    <div class="card">
+      <h2 class="card-title">Byte UTF-8 của văn bản nhận</h2>
+      <canvas class="plot" id="cvRxBytes"></canvas>
+    </div>
+
+    <div class="card">
+      <h2 class="card-title">256 bit dữ liệu đầu sau giải mã</h2>
+      <div class="rx-bits" id="rxBitsText">Các bit dữ liệu sau giải mã sẽ hiển thị tại đây.</div>
+    </div>
+  </section>
+</main>
+
+<script>
+// ============================================================================
+// SÓNG ÂM LAB ENGINE — PORT 100% TƯƠNG THÍCH VỚI PHIÊN BẢN MATLAB V2
+// ============================================================================
+const C = {
+  DanhSachBaud: [40, 80, 100, 160, 200, 400],
+  Fs: 48000,
+  FsXuLy: 12000,
+  Baud: 80,
+  TBaoVeKyHieu: 0.0020,
+  TTichPhan: 0.0100,
+  F2: [2400, 3600],
+  F4: [2400, 2800, 3200, 3600],
+  FChirp: [1900, 4300],
+  BienDo: 0.82,
+  ByteMoiGoi: 64,
+  MaxByte: 8192,
+  SoByteHeader: 16,
+  TChirp: 0.100,
+  TBaoVe: 0.030,
+  TNghiHeader: 0.025,
+  TNghiGoi: 0.080,
+  NguongDongBo: 0.25,
+  MaxGiayThu: 600,
+  PhienBan: 2
+};
+
+function cauHinhTheoBaud(baud = C.Baud) {
+  const b = Number(baud) || C.Baud;
+  const Ts = 1 / b;
+  let tInt, tGuard;
+  if (Ts >= 0.0055) {
+    tInt = Math.max(Math.floor((0.82 * Ts) / 0.0025) * 0.0025, 0.0025);
+    tGuard = Math.max(0, Math.round((Ts - tInt) * 0.8 * 10000) / 10000);
+  } else if (Ts >= 0.0035) {
+    tInt = 0.0025;
+    tGuard = Math.round(0.6 * (Ts - tInt) * 10000) / 10000;
+  } else {
+    tInt = Ts;
+    tGuard = 0;
+  }
+  return { ...C, Baud: b, TTichPhan: tInt, TBaoVeKyHieu: tGuard };
+}
+
+// --- 1. Byte <-> Bit & UTF-8 ---
+function chuanBiDuLieu(vanBan) {
+  const enc = new TextEncoder();
+  const bytes = enc.encode(vanBan);
+  if (bytes.length === 0) throw new Error('Hãy nhập văn bản trước.');
+  if (bytes.length + 2 > C.MaxByte) {
+    throw new Error(`Văn bản vượt giới hạn ${C.MaxByte - 2} byte.`);
+  }
+  return {
+    Loai: 1,
+    VanBan: vanBan,
+    Bytes: bytes,
+    Bits: byteSangBit(bytes)
+  };
+}
+
+function khoiPhucDuLieu(bytes) {
+  const u8 = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes);
+  const dec = new TextDecoder('utf-8', { fatal: false });
+  return {
+    Loai: 1,
+    Bytes: u8,
+    Bits: byteSangBit(u8),
+    VanBan: dec.decode(u8)
+  };
+}
+
+function byteSangBit(bytes) {
+  const bits = new Uint8Array(bytes.length * 8);
+  for (let i = 0; i < bytes.length; i++) {
+    const b = bytes[i];
+    const base = i * 8;
+    for (let k = 0; k < 8; k++) {
+      bits[base + k] = (b >> (7 - k)) & 1;
+    }
+  }
+  return bits;
+}
+
+function bitSangByte(bits) {
+  if (bits.length % 8 !== 0) throw new Error('Số bit phải chia hết cho 8.');
+  const n = bits.length / 8;
+  const bytes = new Uint8Array(n);
+  for (let i = 0; i < n; i++) {
+    const base = i * 8;
+    bytes[i] =
+      (bits[base] << 7) | (bits[base + 1] << 6) | (bits[base + 2] << 5) | (bits[base + 3] << 4) |
+      (bits[base + 4] << 3) | (bits[base + 5] << 2) | (bits[base + 6] << 1) | bits[base + 7];
+  }
+  return bytes;
+}
+
+// --- 2. CRC-16/CCITT-FALSE (poly=0x1021, init=0xFFFF) ---
+function crc16(bytes) {
+  let val = 0xFFFF;
+  for (let i = 0; i < bytes.length; i++) {
+    val ^= (bytes[i] << 8);
+    for (let k = 0; k < 8; k++) {
+      if (val & 0x8000) val = ((val << 1) ^ 0x1021) & 0xFFFF;
+      else val = (val << 1) & 0xFFFF;
+    }
+  }
+  return new Uint8Array([(val >> 8) & 0xFF, val & 0xFF]);
+}
+
+function equalBytes(a, b) {
+  if (!a || !b || a.length !== b.length) return false;
+  for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) return false;
+  return true;
+}
+
+// --- 3. Hamming(7,4) + Xen kẽ + Giải mã cứng / mềm ML ---
+const HAMMING_D = [];
+const HAMMING_C = [];
+const HAMMING_CBIP = [];
+(function initHammingTables() {
+  for (let v = 0; v < 16; v++) {
+    const d0 = (v >> 3) & 1, d1 = (v >> 2) & 1, d2 = (v >> 1) & 1, d3 = v & 1;
+    const p1 = (d0 + d1 + d3) & 1;
+    const p2 = (d0 + d2 + d3) & 1;
+    const p4 = (d1 + d2 + d3) & 1;
+    const c = [p1, p2, d0, p4, d1, d2, d3];
+    HAMMING_D.push([d0, d1, d2, d3]);
+    HAMMING_C.push(c);
+    HAMMING_CBIP.push(c.map(b => 2 * b - 1));
+  }
+})();
+
+function maHamming(bits) {
+  if (bits.length % 4 !== 0) throw new Error('Số bit phải chia hết cho 4.');
+  const K = bits.length / 4;
+  const out = new Uint8Array(7 * K);
+  for (let j = 0; j < K; j++) {
+    const d0 = bits[4 * j], d1 = bits[4 * j + 1], d2 = bits[4 * j + 2], d3 = bits[4 * j + 3];
+    out[0 * K + j] = (d0 + d1 + d3) & 1;
+    out[1 * K + j] = (d0 + d2 + d3) & 1;
+    out[2 * K + j] = d0;
+    out[3 * K + j] = (d1 + d2 + d3) & 1;
+    out[4 * K + j] = d1;
+    out[5 * K + j] = d2;
+    out[6 * K + j] = d3;
+  }
+  return out;
+}
+
+function giaiHamming(bitsMa, cheDoMem = false) {
+  if (bitsMa.length % 7 !== 0) throw new Error('Độ dài mã phải chia hết cho 7.');
+  const K = bitsMa.length / 7;
+  const bits = new Uint8Array(4 * K);
+  let soTuCanSua = 0;
+
+  if (!cheDoMem) {
+    for (let j = 0; j < K; j++) {
+      const m = [
+        bitsMa[0 * K + j], bitsMa[1 * K + j], bitsMa[2 * K + j],
+        bitsMa[3 * K + j], bitsMa[4 * K + j], bitsMa[5 * K + j], bitsMa[6 * K + j]
+      ];
+      const s1 = (m[0] + m[2] + m[4] + m[6]) & 1;
+      const s2 = (m[1] + m[2] + m[5] + m[6]) & 1;
+      const s4 = (m[3] + m[4] + m[5] + m[6]) & 1;
+      const errPos = s1 + 2 * s2 + 4 * s4;
+      if (errPos > 0) {
+        m[errPos - 1] = 1 - m[errPos - 1];
+        soTuCanSua++;
+      }
+      bits[4 * j] = m[2];
+      bits[4 * j + 1] = m[4];
+      bits[4 * j + 2] = m[5];
+      bits[4 * j + 3] = m[6];
+    }
+  } else {
+    for (let j = 0; j < K; j++) {
+      const l0 = bitsMa[0 * K + j], l1 = bitsMa[1 * K + j], l2 = bitsMa[2 * K + j],
+            l3 = bitsMa[3 * K + j], l4 = bitsMa[4 * K + j], l5 = bitsMa[5 * K + j],
+            l6 = bitsMa[6 * K + j];
+      let bestScore = -1e30, bestV = 0;
+      for (let v = 0; v < 16; v++) {
+        const cb = HAMMING_CBIP[v];
+        const sc = cb[0]*l0 + cb[1]*l1 + cb[2]*l2 + cb[3]*l3 + cb[4]*l4 + cb[5]*l5 + cb[6]*l6;
+        if (sc > bestScore) { bestScore = sc; bestV = v; }
+      }
+      const d = HAMMING_D[bestV];
+      bits[4 * j] = d[0];
+      bits[4 * j + 1] = d[1];
+      bits[4 * j + 2] = d[2];
+      bits[4 * j + 3] = d[3];
+      const cw = HAMMING_C[bestV];
+      if ((cw[0] !== (l0 > 0 ? 1 : 0)) || (cw[1] !== (l1 > 0 ? 1 : 0)) ||
+          (cw[2] !== (l2 > 0 ? 1 : 0)) || (cw[3] !== (l3 > 0 ? 1 : 0)) ||
+          (cw[4] !== (l4 > 0 ? 1 : 0)) || (cw[5] !== (l5 > 0 ? 1 : 0)) ||
+          (cw[6] !== (l6 > 0 ? 1 : 0))) {
+        soTuCanSua++;
+      }
+    }
+  }
+  return { bits, soTuCanSua };
+}
+
+// --- 4. LFSR 15-bit Scrambler (x^15 + x^14 + 1) ---
+function taoChuoiPN(soBit, hatGiong) {
+  let reg = hatGiong & 0xFFFF;
+  const pn = new Uint8Array(soBit);
+  for (let i = 0; i < soBit; i++) {
+    const bitMoi = ((reg >> 14) & 1) ^ ((reg >> 13) & 1);
+    pn[i] = bitMoi;
+    reg = ((reg << 1) & 32767) | bitMoi;
+  }
+  return pn;
+}
+
+// --- 5. Chirp + Cửa sổ Tukey ---
+function taoChirp(Fs, dangPhuc = false) {
+  const L = Math.round(C.TChirp * Fs);
+  const f0 = C.FChirp[0], f1 = C.FChirp[1];
+  const slope = (f1 - f0) / (2 * C.TChirp);
+  const w = new Float64Array(L);
+  w.fill(1);
+  const M = Math.floor(0.1 * (L - 1));
+  if (M >= 1) {
+    for (let k = 0; k <= M; k++) {
+      const m = 0.5 * (1 - Math.cos(Math.PI * k / M));
+      w[k] = m;
+      w[L - 1 - k] = m;
+    }
+  }
+  if (!dangPhuc) {
+    const x = new Float32Array(L);
+    for (let i = 0; i < L; i++) {
+      const t = i / Fs;
+      const pha = 2 * Math.PI * (f0 * t + slope * t * t);
+      x[i] = Math.sin(pha) * w[i];
+    }
+    return x;
+  } else {
+    const re = new Float64Array(L), im = new Float64Array(L);
+    for (let i = 0; i < L; i++) {
+      const t = i / Fs;
+      const pha = 2 * Math.PI * (f0 * t + slope * t * t);
+      re[i] = Math.cos(pha) * w[i];
+      im[i] = Math.sin(pha) * w[i];
+    }
+    return { re, im, length: L };
+  }
+}
+
+// --- 6. Điều chế FSK ---
+function dieuCheFSK(bits, M, Fs = C.Fs, baud = C.Baud) {
+  let tanSo, kyHieu;
+  if (M === 2) {
+    tanSo = C.F2;
+    kyHieu = bits;
+  } else if (M === 4) {
+    if (bits.length % 2 !== 0) throw new Error('4-FSK cần số bit chẵn.');
+    tanSo = C.F4;
+    kyHieu = new Uint8Array(bits.length / 2);
+    for (let i = 0; i < kyHieu.length; i++) {
+      kyHieu[i] = 2 * bits[2 * i] + bits[2 * i + 1];
+    }
+  } else {
+    throw new Error('Chỉ hỗ trợ 2-FSK và 4-FSK.');
+  }
+  const N = Math.round(Fs / baud);
+  const carriers = tanSo.map(f => {
+    const arr = new Float32Array(N);
+    for (let i = 0; i < N; i++) arr[i] = Math.sin(2 * Math.PI * f * i / Fs) * C.BienDo;
+    return arr;
+  });
+  const x = new Float32Array(kyHieu.length * N);
+  for (let s = 0; s < kyHieu.length; s++) {
+    x.set(carriers[kyHieu[s]], s * N);
+  }
+  return { x, kyHieu };
+}
+
+// --- 7. Tạo tín hiệu phát hoàn chỉnh ---
+function taoTinHieu(d, M, soLan, baud = C.Baud) {
+  const crcAll = crc16(d.Bytes);
+  const bytes = new Uint8Array(d.Bytes.length + 2);
+  bytes.set(d.Bytes, 0);
+  bytes.set(crcAll, d.Bytes.length);
+  const soGoi = Math.ceil(bytes.length / C.ByteMoiGoi);
+
+  const id = new Uint8Array(4);
+  if (typeof crypto !== 'undefined' && crypto.getRandomValues) crypto.getRandomValues(id);
+  else for (let i = 0; i < 4; i++) id[i] = Math.floor(Math.random() * 256);
+
+  const chirp = taoChirp(C.Fs, false);
+  for (let i = 0; i < chirp.length; i++) chirp[i] *= C.BienDo;
+
+  const pnHeader = taoChuoiPN(C.SoByteHeader * 8 * 3, 17315);
+  const zBaoVe = new Float32Array(Math.round(C.TBaoVe * C.Fs));
+  const zNghiHeader = new Float32Array(Math.round(C.TNghiHeader * C.Fs));
+  const zNghiGoi = new Float32Array(Math.round(C.TNghiGoi * C.Fs));
+
+  const goiSong = [];
+  let totalOnePass = 0;
+  let bitsMa1 = null, kyHieu1 = null, songDuLieu1 = null;
+
+  for (let k = 1; k <= soGoi; k++) {
+    const a = (k - 1) * C.ByteMoiGoi;
+    const b = Math.min(k * C.ByteMoiGoi, bytes.length);
+    const phanDuLieu = bytes.subarray(a, b);
+
+    const header = new Uint8Array(16);
+    header[0] = 83; header[1] = 65; header[2] = C.PhienBan;
+    header[3] = M; header[4] = d.Loai;
+    header[5] = id[0]; header[6] = id[1]; header[7] = id[2]; header[8] = id[3];
+    header[9] = Math.floor(bytes.length / 256); header[10] = bytes.length % 256;
+    header[11] = Math.floor(k / 256); header[12] = k % 256;
+    header[13] = phanDuLieu.length;
+    const hCrc = crc16(header.subarray(0, 14));
+    header[14] = hCrc[0]; header[15] = hCrc[1];
+
+    const hBits = byteSangBit(header);
+    const bitHeader = new Uint8Array(hBits.length * 3);
+    for (let r = 0; r < 3; r++) {
+      for (let i = 0; i < hBits.length; i++) {
+        const idx = r * hBits.length + i;
+        bitHeader[idx] = hBits[i] ^ pnHeader[idx];
+      }
+    }
+    const songHeader = dieuCheFSK(bitHeader, 2, C.Fs, baud).x;
+
+    const pCrc = crc16(phanDuLieu);
+    const pWithCrc = new Uint8Array(phanDuLieu.length + 2);
+    pWithCrc.set(phanDuLieu, 0);
+    pWithCrc.set(pCrc, phanDuLieu.length);
+    const bitMa = maHamming(byteSangBit(pWithCrc));
+    const pnDuLieu = taoChuoiPN(bitMa.length, 29183);
+    const bitPhat = new Uint8Array(bitMa.length);
+    for (let i = 0; i < bitMa.length; i++) bitPhat[i] = bitMa[i] ^ pnDuLieu[i];
+    const fsk = dieuCheFSK(bitPhat, M, C.Fs, baud);
+
+    const pktLen = chirp.length + zBaoVe.length + songHeader.length + zNghiHeader.length + fsk.x.length + zNghiGoi.length;
+    const pkt = new Float32Array(pktLen);
+    let off = 0;
+    pkt.set(chirp, off); off += chirp.length;
+    off += zBaoVe.length;
+    pkt.set(songHeader, off); off += songHeader.length;
+    off += zNghiHeader.length;
+    pkt.set(fsk.x, off); off += fsk.x.length;
+    goiSong.push(pkt);
+    totalOnePass += pktLen;
+
+    if (k === 1) {
+      bitsMa1 = bitMa;
+      kyHieu1 = fsk.kyHieu;
+      songDuLieu1 = fsk.x;
+    }
+  }
+
+  const pad = Math.round(0.3 * C.Fs);
+  const tinHieu = new Float32Array(pad * 2 + totalOnePass * soLan);
+  let pos = pad;
+  for (let rep = 0; rep < soLan; rep++) {
+    for (const pkt of goiSong) {
+      tinHieu.set(pkt, pos);
+      pos += pkt.length;
+    }
+  }
+
+  return {
+    DuLieu: d, M, Baud: baud, SoLan: soLan, SoGoi: soGoi, ID: id,
+    BitsMa: bitsMa1, KyHieu: kyHieu1, SongDuLieu: songDuLieu1,
+    TinHieu: tinHieu, Fs: C.Fs, ThoiGian: tinHieu.length / C.Fs
+  };
+}
+
+// --- 8. Kênh mô phỏng (Lệch đồng hồ + Vọng 6ms + AWGN + Trễ) ---
+function kenhMoPhong(x, Fs, snrDB, doVang, saiLechPPM = 100) {
+  const tiLe = 1 + saiLechPPM * 1e-6;
+  const nOut = Math.floor((x.length - 1) * tiLe) + 1;
+  const y1 = new Float64Array(nOut);
+  for (let i = 0; i < nOut; i++) {
+    const pos = i / tiLe;
+    const i0 = Math.floor(pos);
+    const frac = pos - i0;
+    const i1 = Math.min(i0 + 1, x.length - 1);
+    y1[i] = x[i0] * (1 - frac) + x[i1] * frac;
+  }
+  const tre = Math.round(0.006 * Fs);
+  const y2 = new Float64Array(nOut);
+  let sumSq = 0, cnt = 0;
+  for (let i = 0; i < nOut; i++) {
+    const v = y1[i] + (i >= tre ? doVang * y1[i - tre] : 0);
+    y2[i] = v;
+    if (Math.abs(v) > 0.01) { sumSq += v * v; cnt++; }
+  }
+  const congSuat = cnt > 0 ? sumSq / cnt : 0;
+  const sigma = Math.sqrt(0.49 * congSuat / Math.pow(10, snrDB / 10));
+
+  const padL = Math.round(0.237 * Fs), padR = Math.round(0.2 * Fs);
+  const out = new Float32Array(padL + nOut + padR);
+  // Box-Muller Gaussian noise
+  for (let i = 0; i < nOut; i += 2) {
+    const u1 = Math.max(1e-12, Math.random());
+    const u2 = Math.random();
+    const mag = sigma * Math.sqrt(-2 * Math.log(u1));
+    const n0 = mag * Math.cos(2 * Math.PI * u2);
+    const n1 = mag * Math.sin(2 * Math.PI * u2);
+    out[padL + i] = 0.7 * y2[i] + n0;
+    if (i + 1 < nOut) out[padL + i + 1] = 0.7 * y2[i + 1] + n1;
+  }
+  return out;
+}
+
+// --- 9. Bộ lọc FIR cửa sổ Hamming & FFT Radix-2 ---
+function boLocFIR(Fs, fThap, fCao, bac) {
+  const half = bac / 2;
+  const h = new Float64Array(bac + 1);
+  for (let i = 0; i <= bac; i++) {
+    const n = i - half;
+    const lpCao = n === 0 ? 2 * fCao / Fs : Math.sin(2 * Math.PI * fCao * n / Fs) / (Math.PI * n);
+    const lpThap = n === 0 ? 2 * fThap / Fs : Math.sin(2 * Math.PI * fThap * n / Fs) / (Math.PI * n);
+    const w = 0.54 - 0.46 * Math.cos(2 * Math.PI * i / bac);
+    h[i] = (lpCao - lpThap) * w;
+  }
+  const fChuan = fThap === 0 ? 0 : (fThap + fCao) / 2;
+  let re = 0, im = 0;
+  for (let i = 0; i <= bac; i++) {
+    const n = i - half;
+    const ang = -2 * Math.PI * fChuan * n / Fs;
+    re += h[i] * Math.cos(ang);
+    im += h[i] * Math.sin(ang);
+  }
+  const gain = Math.max(Math.hypot(re, im), 1e-12);
+  for (let i = 0; i <= bac; i++) h[i] /= gain;
+  return h;
+}
+
+function convSame(x, h) {
+  const N = x.length, M = h.length, half = (M - 1) >> 1;
+  const y = new Float64Array(N);
+  for (let i = 0; i < N; i++) {
+    let acc = 0;
+    const jStart = Math.max(0, i + half - (N - 1));
+    const jEnd = Math.min(M - 1, i + half);
+    for (let j = jStart; j <= jEnd; j++) {
+      acc += x[i + half - j] * h[j];
+    }
+    y[i] = acc;
+  }
+  return y;
+}
+
+function nextPow2(n) {
+  let p = 1;
+  while (p < n) p <<= 1;
+  return p;
+}
+
+function fftInPlace(re, im, inverse = false) {
+  const n = re.length;
+  for (let i = 1, j = 0; i < n; i++) {
+    let bit = n >> 1;
+    for (; j & bit; bit >>= 1) j ^= bit;
+    j ^= bit;
+    if (i < j) {
+      let t = re[i]; re[i] = re[j]; re[j] = t;
+      t = im[i]; im[i] = im[j]; im[j] = t;
+    }
+  }
+  for (let len = 2; len <= n; len <<= 1) {
+    const ang = (inverse ? 2 : -2) * Math.PI / len;
+    const wLenRe = Math.cos(ang), wLenIm = Math.sin(ang);
+    for (let i = 0; i < n; i += len) {
+      let wRe = 1, wIm = 0;
+      const half = len >> 1;
+      for (let j = 0; j < half; j++) {
+        const uRe = re[i + j], uIm = im[i + j];
+        const vRe = re[i + j + half] * wRe - im[i + j + half] * wIm;
+        const vIm = re[i + j + half] * wIm + im[i + j + half] * wRe;
+        re[i + j] = uRe + vRe; im[i + j] = uIm + vIm;
+        re[i + j + half] = uRe - vRe; im[i + j + half] = uIm - vIm;
+        const nwRe = wRe * wLenRe - wIm * wLenIm;
+        wIm = wRe * wLenIm + wIm * wLenRe;
+        wRe = nwRe;
+      }
+    }
+  }
+  if (inverse) {
+    for (let i = 0; i < n; i++) { re[i] /= n; im[i] /= n; }
+  }
+}
+
+// --- 10. Máy thu hoàn chỉnh (GiaiMaTinHieu.m) ---
+function giaiDieuCheFSKMem(y, batDau, soBit, M, Fs, tiLe, cfg = C) {
+  const N = Math.round(Fs / cfg.Baud);
+  const boDau = Math.round(cfg.TBaoVeKyHieu * Fs);
+  const Nint = Math.round(cfg.TTichPhan * Fs);
+  const f = M === 2 ? C.F2 : C.F4;
+  const soKyHieu = M === 2 ? soBit : soBit / 2;
+
+  const minPos = batDau + boDau * tiLe;
+  const maxPos = batDau + (boDau + Nint - 1 + N * (soKyHieu - 1)) * tiLe;
+  if (soKyHieu <= 0 || minPos < 0 || maxPos >= y.length - 1e-9) {
+    return { bits: null, llr: null, mucDo: 0 };
+  }
+
+  // Precompute cos/sin for each carrier over Nint samples
+  const cosTab = f.map(fk => {
+    const a = new Float64Array(Nint);
+    for (let n = 0; n < Nint; n++) a[n] = Math.cos(2 * Math.PI * fk * n / Fs);
+    return a;
+  });
+  const sinTab = f.map(fk => {
+    const a = new Float64Array(Nint);
+    for (let n = 0; n < Nint; n++) a[n] = Math.sin(2 * Math.PI * fk * n / Fs);
+    return a;
+  });
+
+  const A = Array.from({ length: M }, () => new Float64Array(soKyHieu));
+  const yLenM1 = y.length - 1;
+  for (let s = 0; s < soKyHieu; s++) {
+    const base = batDau + (boDau + N * s) * tiLe;
+    const I = new Float64Array(M), Q = new Float64Array(M);
+    for (let n = 0; n < Nint; n++) {
+      const pos = base + n * tiLe;
+      const i0 = Math.floor(pos);
+      const frac = pos - i0;
+      const i1 = i0 < yLenM1 ? i0 + 1 : yLenM1;
+      const v = y[i0] * (1 - frac) + y[i1] * frac;
+      for (let k = 0; k < M; k++) {
+        I[k] += cosTab[k][n] * v;
+        Q[k] += sinTab[k][n] * v;
+      }
+    }
+    for (let k = 0; k < M; k++) A[k][s] = Math.hypot(I[k], Q[k]) / Nint;
+  }
+
+  const pThap = M === 2 ? 0.25 : 0.35;
+  const pCao = M === 2 ? 0.80 : 0.90;
+  const score = Array.from({ length: M }, () => new Float64Array(soKyHieu));
+  for (let k = 0; k < M; k++) {
+    const sorted = Float64Array.from(A[k]).sort();
+    const nS = sorted.length;
+    const nen = sorted[Math.max(0, Math.round(pThap * nS) - 1)];
+    const dinh = sorted[Math.min(nS - 1, Math.max(0, Math.round(pCao * nS) - 1))];
+    const dai = Math.max(dinh - nen, Math.max(dinh * 0.15, 1e-9));
+    for (let s = 0; s < soKyHieu; s++) {
+      let sc = (A[k][s] - nen) / dai;
+      if (sc > 2.5) sc = 2.5;
+      if (sc < -1.0) sc = -1.0;
+      score[k][s] = sc;
+    }
+  }
+
+  const llr = new Float64Array(soBit);
+  const bits = new Uint8Array(soBit);
+  let sumAbs = 0;
+  if (M === 2) {
+    for (let s = 0; s < soKyHieu; s++) {
+      let v = score[1][s] - score[0][s];
+      if (v > 2.5) v = 2.5; if (v < -2.5) v = -2.5;
+      llr[s] = v;
+      bits[s] = v > 0 ? 1 : 0;
+      sumAbs += Math.abs(v);
+    }
+  } else {
+    for (let s = 0; s < soKyHieu; s++) {
+      let l1 = Math.max(score[2][s], score[3][s]) - Math.max(score[0][s], score[1][s]);
+      let l2 = Math.max(score[1][s], score[3][s]) - Math.max(score[0][s], score[2][s]);
+      if (l1 > 2.5) l1 = 2.5; if (l1 < -2.5) l1 = -2.5;
+      if (l2 > 2.5) l2 = 2.5; if (l2 < -2.5) l2 = -2.5;
+      llr[2 * s] = l1; llr[2 * s + 1] = l2;
+      bits[2 * s] = l1 > 0 ? 1 : 0; bits[2 * s + 1] = l2 > 0 ? 1 : 0;
+      sumAbs += Math.abs(l1) + Math.abs(l2);
+    }
+  }
+  return { bits, llr, mucDo: sumAbs / soBit };
+}
+
+function headerHopLe(h) {
+  if (!h || h.length !== 16) return false;
+  if (!equalBytes(crc16(h.subarray(0, 14)), h.subarray(14, 16))) return false;
+  if (h[0] !== 83 || h[1] !== 65 || h[2] !== C.PhienBan) return false;
+  if ((h[3] !== 2 && h[3] !== 4) || h[4] !== 1) return false;
+  const tong = 256 * h[9] + h[10];
+  const stt = 256 * h[11] + h[12];
+  if (tong < 3 || tong > C.MaxByte || stt < 1 || stt > Math.ceil(tong / C.ByteMoiGoi)) return false;
+  const daiCanCo = Math.min(C.ByteMoiGoi, tong - (stt - 1) * C.ByteMoiGoi);
+  return h[13] === daiCanCo;
+}
+
+function giaiHeaderTai(y, batDau, soBitHeader, tiLe, pnHeader, cfg = C) {
+  const res = giaiDieuCheFSKMem(y, batDau, soBitHeader, 2, C.FsXuLy, tiLe, cfg);
+  if (!res.llr) return { header: null, llrHeader: null, diem: -1 };
+  const nH = soBitHeader / 3;
+  const llrHeader = new Float64Array(nH);
+  const hard = new Uint8Array(nH);
+  let sumAbs = 0;
+  for (let i = 0; i < nH; i++) {
+    let s = 0;
+    for (let r = 0; r < 3; r++) {
+      const idx = r * nH + i;
+      s += res.llr[idx] * (1 - 2 * pnHeader[idx]);
+    }
+    llrHeader[i] = s;
+    hard[i] = s > 0 ? 1 : 0;
+    sumAbs += Math.abs(s);
+  }
+  return { header: bitSangByte(hard), llrHeader, diem: sumAbs / nH };
+}
+
+function doLoiTanSo(y, dauChirp, f) {
+  const Fs = C.FsXuLy;
+  const mau = taoChirp(Fs, false);
+  const L = mau.length;
+  const a = Math.max(0, Math.round(dauChirp));
+  const b = Math.min(y.length, a + L + Math.round(0.03 * Fs));
+  const thu = y.subarray(a, b);
+  const lech = [-0.5, -0.3333, -0.1667, 0, 0.1667, 0.3333, 0.5].map(v => v * C.Baud);
+  return f.map(fk => {
+    let P = 0, Q = 0;
+    for (const dl of lech) {
+      let pr = 0, pi = 0, qr = 0, qi = 0;
+      const w = -2 * Math.PI * (fk + dl) / Fs;
+      for (let n = 0; n < thu.length; n++) { pr += thu[n] * Math.cos(w * n); pi += thu[n] * Math.sin(w * n); }
+      for (let n = 0; n < L; n++) { qr += mau[n] * Math.cos(w * n); qi += mau[n] * Math.sin(w * n); }
+      P += pr * pr + pi * pi;
+      Q += qr * qr + qi * qi;
+    }
+    return Math.max(P / Math.max(Q, 1e-12), 1e-12);
+  });
+}
+
+function timDauGoi(y) {
+  const mauPhuc = taoChirp(C.FsXuLy, true);
+  const L = mauPhuc.length;
+  const soViTri = y.length - L + 1;
+  if (soViTri <= 0) return { viTri: [], diemVe: new Float32Array(0), tVe: new Float32Array(0) };
+
+  const diem = new Float32Array(soViTri);
+  const buoc = Math.round(8 * C.FsXuLy);
+  let nangLuongMau = 0;
+  for (let i = 0; i < L; i++) nangLuongMau += mauPhuc.re[i] ** 2 + mauPhuc.im[i] ** 2;
+
+  for (let a = 0; a < soViTri; a += buoc) {
+    const b = Math.min(a + buoc, soViTri);
+    const segLen = (b - a) + L - 1;
+    const Nfft = nextPow2(segLen + L - 1);
+    const xRe = new Float64Array(Nfft), xIm = new Float64Array(Nfft);
+    const mRe = new Float64Array(Nfft), mIm = new Float64Array(Nfft);
+    for (let i = 0; i < segLen; i++) xRe[i] = y[a + i];
+    // conj(flipud(mauPhuc))
+    for (let i = 0; i < L; i++) {
+      mRe[i] = mauPhuc.re[L - 1 - i];
+      mIm[i] = -mauPhuc.im[L - 1 - i];
+    }
+    fftInPlace(xRe, xIm, false);
+    fftInPlace(mRe, mIm, false);
+    for (let i = 0; i < Nfft; i++) {
+      const rRe = xRe[i] * mRe[i] - xIm[i] * mIm[i];
+      const rIm = xRe[i] * mIm[i] + xIm[i] * mRe[i];
+      xRe[i] = rRe; xIm[i] = rIm;
+    }
+    fftInPlace(xRe, xIm, true);
+
+    const cumSq = new Float64Array(segLen + 1);
+    for (let i = 0; i < segLen; i++) cumSq[i + 1] = cumSq[i] + y[a + i] * y[a + i];
+    for (let i = 0; i < b - a; i++) {
+      const rMag = Math.hypot(xRe[L - 1 + i], xIm[L - 1 + i]);
+      const eX = Math.max(cumSq[i + L] - cumSq[i], 0);
+      diem[a + i] = Math.min(1, Math.SQRT2 * rMag / Math.sqrt(eX * nangLuongMau + 1e-12));
+    }
+  }
+
+  // Downsample curve for plotting
+  const buocVe = Math.max(1, Math.floor(C.FsXuLy / 200));
+  const soKhoi = Math.ceil(soViTri / buocVe);
+  const diemVe = new Float32Array(soKhoi), tVe = new Float32Array(soKhoi);
+  for (let k = 0; k < soKhoi; k++) {
+    const s = k * buocVe, e = Math.min((k + 1) * buocVe, soViTri);
+    let mx = -1, mp = s;
+    for (let i = s; i < e; i++) if (diem[i] > mx) { mx = diem[i]; mp = i; }
+    diemVe[k] = mx;
+    tVe[k] = mp / C.FsXuLy;
+  }
+
+  // Non-maximum suppression peak picking
+  const diemWork = Float32Array.from(diem);
+  const viTri = [];
+  const sup = Math.round(0.14 * C.FsXuLy);
+  for (let k = 0; k < 600; k++) {
+    let mx = -1, mp = -1;
+    for (let i = 0; i < soViTri; i++) if (diemWork[i] > mx) { mx = diemWork[i]; mp = i; }
+    if (mx < C.NguongDongBo) break;
+    viTri.push(mp);
+    const s = Math.max(0, mp - sup), e = Math.min(soViTri, mp + sup + 1);
+    for (let i = s; i < e; i++) diemWork[i] = 0;
+  }
+  viTri.sort((u, v) => u - v);
+  return { viTri, diemVe, tVe };
+}
+
+function khoaHeader(h) {
+  let s = '';
+  for (let i = 3; i <= 10; i++) s += h[i].toString(16).padStart(2, '0').toUpperCase();
+  return s;
+}
+
+function luuGoiVaoNhom(nhom, header, phan, baud = C.Baud) {
+  let laLap = false;
+  const khoa = khoaHeader(header);
+  let g = nhom.find(x => x.Khoa === khoa);
+  const tongByte = 256 * header[9] + header[10];
+  const soGoi = Math.ceil(tongByte / C.ByteMoiGoi);
+  const stt = 256 * header[11] + header[12];
+  if (!g) {
+    g = { Khoa: khoa, Loai: header[4], M: header[3], Baud: baud, TongByte: tongByte, SoGoi: soGoi, Phan: new Array(soGoi).fill(null), XungDot: false };
+    nhom.push(g);
+  }
+  if (!g.Phan[stt - 1]) g.Phan[stt - 1] = Uint8Array.from(phan);
+  else if (equalBytes(g.Phan[stt - 1], phan)) laLap = true;
+  else g.XungDot = true;
+  return laLap;
+}
+
+function daCoGoiTrongNhom(nhom, khoa, stt) {
+  const g = nhom.find(x => x.Khoa === khoa);
+  return !!(g && stt >= 1 && stt <= g.Phan.length && g.Phan[stt - 1]);
+}
+
+async function giaiMaTinHieu(tinHieu, Fs, onProgress, baudTuyChon = 0) {
+  const yieldUI = () => new Promise(r => setTimeout(r, 0));
+  const rx = {
+    ThanhCong: false, DuLieu: null, M: NaN, Baud: NaN,
+    ThongBao: 'Chưa tìm thấy đầu gói. Hãy kiểm tra micro và thu lại.',
+    SoGoiTot: 0, TongGoi: 0, GoiThieu: [],
+    SoGoiCRCLoi: 0, SoHeaderLoi: 0, SoGoiLap: 0, SoTuCanSua: 0,
+    BitsThu: null, BitsGiaiMa: null, DoLoiDB: null,
+    ThoiDiemGoi: [], Fs: C.FsXuLy, TinHieuLoc: null, DongBo: null, TDongBo: null, TiLeCatDinh: 0
+  };
+
+  if (!tinHieu || tinHieu.length === 0) throw new Error('Tín hiệu thu rỗng.');
+  if (Fs < 12000 || !isFinite(Fs)) throw new Error('Tín hiệu cần Fs >= 12000 Hz.');
+
+  let clipCnt = 0, meanVal = 0;
+  for (let i = 0; i < tinHieu.length; i++) {
+    const v = tinHieu[i];
+    if (Math.abs(v) >= 0.995) clipCnt++;
+    meanVal += v;
+  }
+  rx.TiLeCatDinh = clipCnt / tinHieu.length;
+  meanVal /= tinHieu.length;
+
+  if (onProgress && !(await onProgress(0.03, 'Đang lọc thông dải 2 tầng và giảm mẫu...'))) return rx;
+  await yieldUI();
+
+  const x0 = new Float64Array(tinHieu.length);
+  for (let i = 0; i < tinHieu.length; i++) x0[i] = tinHieu[i] - meanVal;
+
+  // Tầng 1: Anti-aliasing FIR ở Fs gốc
+  const h1 = boLocFIR(Fs, 1500, 4600, 192);
+  const x1 = convSame(x0, h1);
+
+  // Giảm mẫu xuống 12 kHz
+  const buoc = Fs / C.FsXuLy;
+  let yDec;
+  if (Math.abs(buoc - Math.round(buoc)) < 1e-9) {
+    const step = Math.round(buoc);
+    const nDec = Math.ceil(x1.length / step);
+    yDec = new Float64Array(nDec);
+    for (let i = 0; i < nDec; i++) yDec[i] = x1[i * step];
+  } else {
+    const nDec = Math.floor((x1.length - 1) / buoc) + 1;
+    yDec = new Float64Array(nDec);
+    for (let i = 0; i < nDec; i++) {
+      const pos = i * buoc;
+      const i0 = Math.floor(pos), frac = pos - i0;
+      const i1 = Math.min(i0 + 1, x1.length - 1);
+      yDec[i] = x1[i0] * (1 - frac) + x1[i1] * frac;
+    }
+  }
+
+  // Tầng 2: Lọc thông dải sắc 1850-4350 Hz ở 12 kHz
+  const h2 = boLocFIR(C.FsXuLy, 1850, 4350, 192);
+  const y = convSame(yDec, h2);
+  let maxAbs = 1e-9;
+  for (let i = 0; i < y.length; i++) if (Math.abs(y[i]) > maxAbs) maxAbs = Math.abs(y[i]);
+  for (let i = 0; i < y.length; i++) y[i] /= maxAbs;
+  rx.TinHieuLoc = y;
+
+  if (onProgress && !(await onProgress(0.10, 'Đang tìm đầu gói bằng tương quan Chirp phức...'))) return rx;
+  await yieldUI();
+
+  const sync = timDauGoi(y);
+  const dauGoi = sync.viTri;
+  rx.DongBo = sync.diemVe;
+  rx.TDongBo = sync.tVe;
+  rx.ThoiDiemGoi = dauGoi.map(p => p / C.FsXuLy);
+
+  const nhom = [];
+  const goiLoi = [];
+  const headerLoi = [];
+
+  const soBitHeader = C.SoByteHeader * 8 * 3;
+  const pnHeader = taoChuoiPN(soBitHeader, 17315);
+  const L = Math.round(C.TChirp * C.FsXuLy);
+  const baoVe = Math.round(C.TBaoVe * C.FsXuLy);
+  const nghiHeader = Math.round(C.TNghiHeader * C.FsXuLy);
+  const tiLeDanhSach = [0, 1, -1, 2, -2, 3, -3, 4, -4].map(v => 1 + v * 1e-4);
+  const dichQuet = [];
+  for (let d = -24; d <= 24; d += 4) if (d !== 0) dichQuet.push(d);
+  const dsBaudGoc = baudTuyChon > 0 ? [Number(baudTuyChon)] : [80, ...C.DanhSachBaud.filter(x => x !== 80)];
+  let baudDaThay = 0;
+
+  // 1. Giải mã từng đầu gói
+  for (let k = 0; k < dauGoi.length; k++) {
+    if (onProgress && !(await onProgress(0.12 + 0.72 * (k + 1) / Math.max(1, dauGoi.length),
+      `Đang giải mã đầu gói ${k + 1} / ${dauGoi.length}...`))) {
+      rx.ThongBao = 'Đã hủy giải mã.'; return rx;
+    }
+    await yieldUI();
+
+    if (!rx.DoLoiDB) {
+      const dl = doLoiTanSo(y, dauGoi[k], C.F2);
+      const mx = Math.max(...dl);
+      rx.DoLoiDB = dl.map(v => 10 * Math.log10(v / mx));
+    }
+
+    const dsBaudThu = (baudTuyChon === 0 && baudDaThay > 0)
+      ? [baudDaThay, ...dsBaudGoc.filter(x => x !== baudDaThay)]
+      : dsBaudGoc;
+
+    let coHeader = false, headerTot = null, tiLeTot = 1, dichTot = 0, baudTot = dsBaudThu[0];
+    let diemHMax = -1, llrHTotNhat = null, tiLeHTotNhat = 1, dichHTotNhat = 0, baudHTotNhat = dsBaudThu[0];
+
+    // Quét nhanh (tiLe = 1, dich = 0) qua các mức Baud
+    const diemNhanh = [];
+    for (const bThu of dsBaudThu) {
+      const cB = cauHinhTheoBaud(bThu);
+      const r0 = giaiHeaderTai(y, dauGoi[k] + (L + baoVe), soBitHeader, 1, pnHeader, cB);
+      diemNhanh.push({ b: bThu, d: r0.llrHeader ? r0.diem : -1 });
+      if (r0.llrHeader && r0.diem > diemHMax) {
+        diemHMax = r0.diem; llrHTotNhat = r0.llrHeader; tiLeHTotNhat = 1; dichHTotNhat = 0; baudHTotNhat = bThu;
+      }
+      if (r0.header && headerHopLe(r0.header)) {
+        coHeader = true; headerTot = r0.header; tiLeTot = 1; dichTot = 0; baudTot = bThu; break;
+      }
+    }
+
+    // Quét đầy đủ nếu lượt nhanh chưa đạt (ưu tiên Baud có tương quan cao nhất)
+    if (!coHeader) {
+      diemNhanh.sort((u, v) => v.d - u.d);
+      for (const item of diemNhanh) {
+        const bThu = item.b;
+        const cB = cauHinhTheoBaud(bThu);
+        for (const tiLe of tiLeDanhSach) {
+          if (tiLe !== 1) {
+            const r0 = giaiHeaderTai(y, dauGoi[k] + (L + baoVe) * tiLe, soBitHeader, tiLe, pnHeader, cB);
+            if (r0.llrHeader && r0.diem > diemHMax) {
+              diemHMax = r0.diem; llrHTotNhat = r0.llrHeader; tiLeHTotNhat = tiLe; dichHTotNhat = 0; baudHTotNhat = bThu;
+            }
+            if (r0.header && headerHopLe(r0.header)) {
+              coHeader = true; headerTot = r0.header; tiLeTot = tiLe; dichTot = 0; baudTot = bThu; break;
+            }
+          }
+
+          let dMaxLocal = -1, dichBest = 0;
+          for (const d of dichQuet) {
+            const rd = giaiHeaderTai(y, dauGoi[k] + (L + baoVe) * tiLe + d, soBitHeader, tiLe, pnHeader, cB);
+            if (!rd.llrHeader) continue;
+            if (rd.diem > dMaxLocal) { dMaxLocal = rd.diem; dichBest = d; }
+            if (rd.diem > diemHMax) {
+              diemHMax = rd.diem; llrHTotNhat = rd.llrHeader; tiLeHTotNhat = tiLe; dichHTotNhat = d; baudHTotNhat = bThu;
+            }
+            if (headerHopLe(rd.header)) {
+              coHeader = true; headerTot = rd.header; tiLeTot = tiLe; dichTot = d; baudTot = bThu; break;
+            }
+          }
+          if (coHeader) break;
+
+          for (const d of [dichBest - 2, dichBest + 2]) {
+            const rd = giaiHeaderTai(y, dauGoi[k] + (L + baoVe) * tiLe + d, soBitHeader, tiLe, pnHeader, cB);
+            if (!rd.llrHeader) continue;
+            if (rd.diem > diemHMax) {
+              diemHMax = rd.diem; llrHTotNhat = rd.llrHeader; tiLeHTotNhat = tiLe; dichHTotNhat = d; baudHTotNhat = bThu;
+            }
+            if (headerHopLe(rd.header)) {
+              coHeader = true; headerTot = rd.header; tiLeTot = tiLe; dichTot = d; baudTot = bThu; break;
+            }
+          }
+          if (coHeader) break;
+        }
+        if (coHeader) break;
+      }
+    }
+
+    if (!coHeader) {
+      rx.SoHeaderLoi++;
+      if (llrHTotNhat) headerLoi.push({ DauGoi: dauGoi[k], Baud: baudHTotNhat, TiLe: tiLeHTotNhat, Dich: dichHTotNhat, Llr: llrHTotNhat });
+      continue;
+    }
+
+    baudDaThay = baudTot;
+    const cB = cauHinhTheoBaud(baudTot);
+    const NB = Math.round(C.FsXuLy / cB.Baud);
+
+    // Giải mã Payload
+    const M = headerTot[3], dai = headerTot[13];
+    const soBitMa = (dai + 2) * 14;
+    const pnDuLieu = taoChuoiPN(soBitMa, 29183);
+    let goiDung = false, llrLuuPayload = null, diemPMax = -1, bytesDung = null, soTuSuaDung = 0;
+
+    for (const dTiLe of [0, 0.5e-4, -0.5e-4, 1.0e-4, -1.0e-4]) {
+      const tiLeP = tiLeTot + dTiLe;
+      for (const dDich of [0, -3, 3]) {
+        const dauDuLieu = dauGoi[k] + (L + baoVe + soBitHeader * NB + nghiHeader) * tiLeP + dichTot + dDich;
+        const pRes = giaiDieuCheFSKMem(y, dauDuLieu, soBitMa, M, C.FsXuLy, tiLeP, cB);
+        if (!pRes.llr) continue;
+        const llrGiaiXao = new Float64Array(soBitMa);
+        for (let i = 0; i < soBitMa; i++) llrGiaiXao[i] = pRes.llr[i] * (1 - 2 * pnDuLieu[i]);
+        if (pRes.mucDo > diemPMax) { diemPMax = pRes.mucDo; llrLuuPayload = llrGiaiXao; }
+
+        const ham = giaiHamming(llrGiaiXao, true);
+        const bytes = bitSangByte(ham.bits);
+        goiDung = equalBytes(crc16(bytes.subarray(0, bytes.length - 2)), bytes.subarray(bytes.length - 2));
+        if (!rx.BitsThu || goiDung) {
+          rx.BitsThu = Uint8Array.from(llrGiaiXao, v => (v > 0 ? 1 : 0));
+          rx.BitsGiaiMa = ham.bits;
+        }
+        if (goiDung) { bytesDung = bytes; soTuSuaDung = ham.soTuCanSua; break; }
+      }
+      if (goiDung) break;
+    }
+
+    if (!goiDung) {
+      rx.SoGoiCRCLoi++;
+      if (llrLuuPayload) {
+        goiLoi.push({ Khoa: khoaHeader(headerTot), Stt: 256 * headerTot[11] + headerTot[12], Baud: baudTot, Llr: llrLuuPayload, Header: headerTot });
+      }
+      continue;
+    }
+
+    rx.SoTuCanSua += soTuSuaDung;
+    if (luuGoiVaoNhom(nhom, headerTot, bytesDung.subarray(0, bytesDung.length - 2), baudTot)) rx.SoGoiLap++;
+  }
+
+  // 2A. Chase Combining cho Payload lỗi cùng (Khoa, Stt)
+  if (onProgress && !(await onProgress(0.88, 'Đang kết hợp mềm các lượt lặp (Chase Combining)...'))) return rx;
+  await yieldUI();
+
+  const daXuLyGoi = new Uint8Array(goiLoi.length);
+  for (let i = 0; i < goiLoi.length; i++) {
+    if (daXuLyGoi[i]) continue;
+    const { Khoa, Stt } = goiLoi[i];
+    const cung = [];
+    for (let j = i; j < goiLoi.length; j++) {
+      if (goiLoi[j].Khoa === Khoa && goiLoi[j].Stt === Stt) { cung.push(j); daXuLyGoi[j] = 1; }
+    }
+    if (cung.length < 2 || daCoGoiTrongNhom(nhom, Khoa, Stt)) continue;
+    const llrTong = new Float64Array(goiLoi[i].Llr.length);
+    let dem = 0;
+    for (const idx of cung) {
+      if (goiLoi[idx].Llr.length === llrTong.length) {
+        for (let m = 0; m < llrTong.length; m++) llrTong[m] += goiLoi[idx].Llr[m];
+        dem++;
+      }
+    }
+    if (dem < 2) continue;
+    const ham = giaiHamming(llrTong, true);
+    const bytes = bitSangByte(ham.bits);
+    if (equalBytes(crc16(bytes.subarray(0, bytes.length - 2)), bytes.subarray(bytes.length - 2))) {
+      rx.SoTuCanSua += ham.soTuCanSua;
+      rx.BitsGiaiMa = ham.bits;
+      luuGoiVaoNhom(nhom, goiLoi[i].Header, bytes.subarray(0, bytes.length - 2), goiLoi[i].Baud);
+    }
+  }
+
+  // 2B. Chase Combining cho cả Header lỗi CRC
+  const nH = headerLoi.length;
+  if (nH >= 2) {
+    const norms = headerLoi.map(h => {
+      let s = 0; for (let i = 0; i < h.Llr.length; i++) s += h.Llr[i] * h.Llr[i];
+      return Math.max(Math.sqrt(s), 1e-9);
+    });
+    for (let i = 0; i < nH; i++) {
+      const pairs = [];
+      for (let j = 0; j < nH; j++) {
+        if (i === j || headerLoi[i].Baud !== headerLoi[j].Baud) continue;
+        let dot = 0;
+        for (let m = 0; m < headerLoi[i].Llr.length; m++) dot += headerLoi[i].Llr[m] * headerLoi[j].Llr[m];
+        const sim = dot / (norms[i] * norms[j]);
+        if (sim > 0.45) pairs.push({ j, sim });
+      }
+      pairs.sort((a, b) => b.sim - a.sim);
+      if (pairs.length === 0) continue;
+      const ungVien = pairs.length >= 2
+        ? [[i, pairs[0].j, pairs[1].j], [i, pairs[0].j], [i, pairs[1].j]]
+        : [[i, pairs[0].j]];
+
+      const cB = cauHinhTheoBaud(headerLoi[i].Baud);
+      const NB = Math.round(C.FsXuLy / cB.Baud);
+      for (const tap of ungVien) {
+        const llrH = new Float64Array(headerLoi[i].Llr.length);
+        for (const idx of tap) for (let m = 0; m < llrH.length; m++) llrH[m] += headerLoi[idx].Llr[m];
+        const hGop = bitSangByte(Uint8Array.from(llrH, v => (v > 0 ? 1 : 0)));
+        if (!headerHopLe(hGop)) continue;
+        const khoa = khoaHeader(hGop), stt = 256 * hGop[11] + hGop[12];
+        if (daCoGoiTrongNhom(nhom, khoa, stt)) break;
+
+        const M = hGop[3], dai = hGop[13], soBitMa = (dai + 2) * 14;
+        const pnDuLieu = taoChuoiPN(soBitMa, 29183);
+        let found = false;
+        for (const dTiLe of [0, 0.5e-4, -0.5e-4, 1.0e-4, -1.0e-4]) {
+          const llrPTong = new Float64Array(soBitMa);
+          let demP = 0;
+          for (const idx of tap) {
+            const tiLeP = headerLoi[idx].TiLe + dTiLe;
+            const dauDL = headerLoi[idx].DauGoi + (L + baoVe + soBitHeader * NB + nghiHeader) * tiLeP + headerLoi[idx].Dich;
+            const pRes = giaiDieuCheFSKMem(y, dauDL, soBitMa, M, C.FsXuLy, tiLeP, cB);
+            if (pRes.llr) {
+              for (let m = 0; m < soBitMa; m++) llrPTong[m] += pRes.llr[m] * (1 - 2 * pnDuLieu[m]);
+              demP++;
+            }
+          }
+          if (demP === 0) continue;
+          const ham = giaiHamming(llrPTong, true);
+          const bytes = bitSangByte(ham.bits);
+          if (equalBytes(crc16(bytes.subarray(0, bytes.length - 2)), bytes.subarray(bytes.length - 2))) {
+            rx.SoTuCanSua += ham.soTuCanSua;
+            rx.BitsGiaiMa = ham.bits;
+            luuGoiVaoNhom(nhom, hGop, bytes.subarray(0, bytes.length - 2), cB.Baud);
+            found = true; break;
+          }
+        }
+        if (found) break;
+      }
+    }
+  }
+
+  // 3. Kiểm tra đủ gói & CRC toàn bản tin
+  let totNhat = 0;
+  for (const g of nhom) {
+    const thieu = [];
+    for (let i = 0; i < g.SoGoi; i++) if (!g.Phan[i]) thieu.push(i + 1);
+    const soTot = g.SoGoi - thieu.length;
+    if (soTot >= totNhat && !rx.ThanhCong) {
+      totNhat = soTot; rx.SoGoiTot = soTot; rx.TongGoi = g.SoGoi; rx.GoiThieu = thieu; rx.M = g.M; rx.Baud = g.Baud;
+      rx.ThongBao = `Chưa đủ dữ liệu: ${soTot}/${g.SoGoi} gói. Hãy thu và phát lại.`;
+    }
+    if (thieu.length > 0 || g.XungDot) continue;
+    const totalLen = g.Phan.reduce((s, p) => s + p.length, 0);
+    const allBytes = new Uint8Array(totalLen);
+    let off = 0;
+    for (const p of g.Phan) { allBytes.set(p, off); off += p.length; }
+    if (allBytes.length !== g.TongByte ||
+        !equalBytes(crc16(allBytes.subarray(0, allBytes.length - 2)), allBytes.subarray(allBytes.length - 2))) {
+      if (!rx.ThanhCong) rx.ThongBao = 'CRC toàn bản tin không đạt. Không xuất nội dung sai.';
+      continue;
+    }
+    rx.ThanhCong = true;
+    rx.DuLieu = khoiPhucDuLieu(allBytes.subarray(0, allBytes.length - 2));
+    rx.M = g.M; rx.Baud = g.Baud; rx.SoGoiTot = g.SoGoi; rx.TongGoi = g.SoGoi; rx.GoiThieu = [];
+    rx.ThongBao = `CRC đạt | ${g.SoGoi}/${g.SoGoi} gói | ${g.M}-FSK · ${g.Baud} baud (${Math.round(g.Baud * Math.log2(g.M))} bit/s) + Hamming(7,4) mềm.`;
+  }
+  if (nhom.length === 0 && dauGoi.length > 0) {
+    rx.ThongBao = 'Có tín hiệu giống đầu gói nhưng chưa có gói hợp lệ. Hãy kiểm tra âm lượng / môi trường và thu lại.';
+  }
+  if (onProgress) await onProgress(1, rx.ThongBao);
+  return rx;
+}
+
+// --- 11. WAV Encode / Decode (16-bit PCM) ---
+function encodeWav(samples, sampleRate) {
+  const buf = new ArrayBuffer(44 + samples.length * 2);
+  const view = new DataView(buf);
+  const writeStr = (off, str) => { for (let i = 0; i < str.length; i++) view.setUint8(off + i, str.charCodeAt(i)); };
+  writeStr(0, 'RIFF');
+  view.setUint32(4, 36 + samples.length * 2, true);
+  writeStr(8, 'WAVE');
+  writeStr(12, 'fmt ');
+  view.setUint32(16, 16, true);
+  view.setUint16(20, 1, true);
+  view.setUint16(22, 1, true);
+  view.setUint32(24, sampleRate, true);
+  view.setUint32(28, sampleRate * 2, true);
+  view.setUint16(32, 2, true);
+  view.setUint16(34, 16, true);
+  writeStr(36, 'data');
+  view.setUint32(40, samples.length * 2, true);
+  let off = 44;
+  for (let i = 0; i < samples.length; i++) {
+    let s = Math.max(-1, Math.min(1, samples[i]));
+    view.setInt16(off, s < 0 ? s * 0x8000 : s * 0x7FFF, true);
+    off += 2;
+  }
+  return new Blob([buf], { type: 'audio/wav' });
+}
+
+function decodeWavBuffer(arrayBuffer) {
+  const view = new DataView(arrayBuffer);
+  const str = (o, n) => String.fromCharCode(...new Uint8Array(arrayBuffer, o, n));
+  if (str(0, 4) !== 'RIFF' || str(8, 4) !== 'WAVE') throw new Error('File không đúng định dạng WAV PCM.');
+  let pos = 12, fmt = null, dataOff = -1, dataLen = 0;
+  while (pos + 8 <= arrayBuffer.byteLength) {
+    const id = str(pos, 4), size = view.getUint32(pos + 4, true);
+    if (id === 'fmt ') {
+      fmt = {
+        audioFormat: view.getUint16(pos + 8, true),
+        channels: view.getUint16(pos + 10, true),
+        sampleRate: view.getUint32(pos + 12, true),
+        bitsPerSample: view.getUint16(pos + 22, true)
+      };
+    } else if (id === 'data') {
+      dataOff = pos + 8; dataLen = size; break;
+    }
+    pos += 8 + size + (size & 1);
+  }
+  if (!fmt || dataOff < 0) throw new Error('Thiếu dữ liệu PCM trong file WAV.');
+  if (fmt.audioFormat !== 1 && fmt.audioFormat !== 3) throw new Error('Chỉ hỗ trợ WAV PCM 16/24/32-bit.');
+  const bps = fmt.bitsPerSample / 8;
+  const frameCount = Math.floor(dataLen / (bps * fmt.channels));
+  const out = new Float32Array(frameCount);
+  for (let i = 0; i < frameCount; i++) {
+    let sum = 0;
+    for (let ch = 0; ch < fmt.channels; ch++) {
+      const o = dataOff + (i * fmt.channels + ch) * bps;
+      if (fmt.audioFormat === 3 && fmt.bitsPerSample === 32) sum += view.getFloat32(o, true);
+      else if (fmt.bitsPerSample === 16) sum += view.getInt16(o, true) / 32768;
+      else if (fmt.bitsPerSample === 8) sum += (view.getUint8(o) - 128) / 128;
+      else if (fmt.bitsPerSample === 24) {
+        let v = view.getUint8(o) | (view.getUint8(o + 1) << 8) | (view.getUint8(o + 2) << 16);
+        if (v & 0x800000) v |= 0xFF000000;
+        sum += v / 8388608;
+      }
+    }
+    out[i] = sum / fmt.channels;
+  }
+  return { samples: out, sampleRate: fmt.sampleRate };
+}
+
+// ============================================================================
+// UI CONTROLLER & CANVAS PLOTTING (CHỈ CHẠY TRÊN TRÌNH DUYỆT)
+// ============================================================================
+if (typeof window !== 'undefined' && typeof document !== 'undefined') {
+  const S = {
+    nguon: null, tx: null, rx: null,
+    tinThu: null, FsThu: C.Fs,
+    task: '', cancel: false,
+    audioCtx: null, srcNode: null, playTimer: null,
+    recStream: null, recNode: null, recChunks: [], recLen: 0, recStart: 0, recTimer: null
+  };
+
+  const $ = id => document.getElementById(id);
+  const setStatus = (msg, pct = null) => {
+    $('statusText').textContent = msg;
+    const track = $('progressTrack'), fill = $('progressFill');
+    if (pct === null) { track.classList.remove('active'); }
+    else { track.classList.add('active'); fill.style.width = `${Math.max(0, Math.min(100, pct * 100))}%`; }
+  };
+
+  // Tab navigation
+  function switchTab(tabName) {
+    document.querySelectorAll('#mainNav .nav-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === tabName));
+    document.querySelectorAll('.panel').forEach(p => p.classList.toggle('active', p.id === 'panel-' + tabName));
+    if (tabName === 'dothi') { redrawTxPlots(); redrawRxPlots(); }
+    if (tabName === 'ketqua' && S.rx && S.rx.ThanhCong) drawStem('cvRxBytes', S.rx.DuLieu.Bytes, 64, '#407da8', 0, 255);
+  }
+  document.querySelectorAll('#mainNav .nav-btn').forEach(btn => btn.addEventListener('click', () => switchTab(btn.dataset.tab)));
+
+  document.querySelectorAll('.subtab').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('.subtab').forEach(b => b.classList.toggle('active', b === btn));
+      $('txPlots').style.display = btn.dataset.sub === 'txPlots' ? 'grid' : 'none';
+      $('rxPlots').style.display = btn.dataset.sub === 'rxPlots' ? 'grid' : 'none';
+      if (btn.dataset.sub === 'txPlots') redrawTxPlots(); else redrawRxPlots();
+    });
+  });
+
+  $('rngGain').addEventListener('input', e => { $('gainVal').textContent = Number(e.target.value).toFixed(2); });
+
+  function updateBaudLabels() {
+    const b = Number($('selBaud').value);
+    const selM = $('selM');
+    selM.options[0].text = `4-FSK · ${2 * b} bit/s (${b} baud)`;
+    selM.options[1].text = `2-FSK · ${b} bit/s (${b} baud)`;
+  }
+  $('selBaud').addEventListener('change', () => { updateBaudLabels(); prepareTx(); });
+
+  function getAudioCtx() {
+    if (!S.audioCtx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      try { S.audioCtx = new AC({ sampleRate: C.Fs }); }
+      catch (_) { S.audioCtx = new AC(); }
+    }
+    if (S.audioCtx.state === 'suspended') S.audioCtx.resume();
+    return S.audioCtx;
+  }
+
+  function prepareTx() {
+    const text = $('txtInput').value;
+    const M = Number($('selM').value);
+    const soLan = Number($('selRepeat').value);
+    const baud = Number($('selBaud').value);
+    S.nguon = chuanBiDuLieu(text);
+    S.tx = taoTinHieu(S.nguon, M, soLan, baud);
+    $('txInfo').innerHTML = `<b>${S.nguon.Bytes.length} byte</b> | ${S.tx.SoGoi} gói × ${S.tx.SoLan} lượt | <b>${S.tx.ThoiGian.toFixed(1)} giây</b> phát<br>${S.tx.M}-FSK · <b>${S.tx.Baud} baud (${Math.round(S.tx.Baud * Math.log2(S.tx.M))} bit/s)</b> + Hamming(7,4) + CRC-16.`;
+    redrawTxPlots();
+  }
+
+  $('btnPrepare').addEventListener('click', () => {
+    if (S.task) { setStatus('Đang có tác vụ. Bấm DỪNG trước.'); return; }
+    try {
+      prepareTx();
+      setStatus(`Đã chuẩn bị xong (${S.tx.ThoiGian.toFixed(1)} s). Máy thu nên ghi dài hơn thời gian này ít nhất 3 giây.`);
+    } catch (e) { setStatus('Lỗi: ' + e.message); alert(e.message); }
+  });
+
+  $('btnPlay').addEventListener('click', () => {
+    if (S.task) { setStatus('Đang có tác vụ. Bấm DỪNG trước.'); return; }
+    try {
+      prepareTx();
+      const ctx = getAudioCtx();
+      const gain = Number($('rngGain').value);
+      const buf = ctx.createBuffer(1, S.tx.TinHieu.length, C.Fs);
+      const ch = buf.getChannelData(0);
+      for (let i = 0; i < S.tx.TinHieu.length; i++) ch[i] = S.tx.TinHieu[i] * gain;
+      const src = ctx.createBufferSource();
+      src.buffer = buf;
+      src.connect(ctx.destination);
+      S.task = 'phat'; S.srcNode = src;
+      const t0 = ctx.currentTime;
+      src.onended = () => {
+        clearInterval(S.playTimer); S.playTimer = null;
+        if (S.task === 'phat') {
+          S.task = ''; S.srcNode = null;
+          setStatus('Đã phát xong. Máy thu có thể bấm DỪNG để bắt đầu giải mã.');
+        }
+      };
+      src.start();
+      S.playTimer = setInterval(() => {
+        const dt = Math.min(S.tx.ThoiGian, ctx.currentTime - t0);
+        setStatus(`Đang phát qua loa: ${dt.toFixed(1)} / ${S.tx.ThoiGian.toFixed(1)} s`, dt / S.tx.ThoiGian);
+      }, 200);
+      setStatus(`Đang phát qua loa (0.0 / ${S.tx.ThoiGian.toFixed(1)} s)...`, 0);
+    } catch (e) { S.task = ''; setStatus('Lỗi phát âm thanh: ' + e.message); }
+  });
+
+  $('btnSaveTxWav').addEventListener('click', () => {
+    try {
+      prepareTx();
+      const gain = Number($('rngGain').value);
+      const out = new Float32Array(S.tx.TinHieu.length);
+      for (let i = 0; i < out.length; i++) out[i] = S.tx.TinHieu[i] * gain;
+      downloadBlob(encodeWav(out, C.Fs), 'song_phat.wav');
+      setStatus('Đã lưu file song_phat.wav. Bạn có thể mở lại ở tab THU để kiểm thử.');
+    } catch (e) { setStatus('Lỗi: ' + e.message); }
+  });
+
+  $('btnSimLoop').addEventListener('click', async () => {
+    if (S.task) { setStatus('Đang có tác vụ. Bấm DỪNG trước.'); return; }
+    try {
+      prepareTx();
+      const snr = Number($('simSnr').value);
+      const echo = Number($('simEcho').value);
+      const ppm = Number($('simPpm').value);
+      setStatus(`Đang chạy kênh mô phỏng (SNR=${snr} dB, vọng=${echo}, lệch=${ppm} ppm)...`, 0.01);
+      S.tinThu = kenhMoPhong(S.tx.TinHieu, C.Fs, snr, echo, ppm);
+      S.FsThu = C.Fs;
+      await runDecode(true);
+    } catch (e) { S.task = ''; setStatus('Lỗi mô phỏng: ' + e.message); }
+  });
+
+  // Recording from Microphone
+  $('btnRecord').addEventListener('click', async () => {
+    if (S.task) { setStatus('Đang có tác vụ. Bấm DỪNG trước.'); return; }
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      alert('Trình duyệt không hỗ trợ ghi âm tại địa chỉ này. Hãy mở trang qua HTTPS (ví dụ GitHub Pages) hoặc dùng nút "Mở WAV đường truyền".');
+      return;
+    }
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({
+        audio: {
+          echoCancellation: false,
+          noiseSuppression: false,
+          autoGainControl: false,
+          channelCount: 1
+        }
+      });
+      const ctx = getAudioCtx();
+      const src = ctx.createMediaStreamSource(stream);
+      const proc = ctx.createScriptProcessor(4096, 1, 1);
+      const zeroGain = ctx.createGain(); zeroGain.gain.value = 0;
+      S.recStream = stream; S.recNode = proc; S.recChunks = []; S.recLen = 0;
+      S.FsThu = ctx.sampleRate;
+      S.task = 'thu'; S.recStart = performance.now();
+      const maxSec = Math.max(5, Math.min(300, Number($('numMaxSec').value) || 30));
+
+      proc.onaudioprocess = ev => {
+        if (S.task !== 'thu') return;
+        const inp = ev.inputBuffer.getChannelData(0);
+        S.recChunks.push(new Float32Array(inp));
+        S.recLen += inp.length;
+        const sec = S.recLen / S.FsThu;
+        if (sec >= maxSec) stopRecordingAndDecode();
+      };
+      src.connect(proc);
+      proc.connect(zeroGain);
+      zeroGain.connect(ctx.destination);
+
+      S.recTimer = setInterval(() => {
+        if (S.task !== 'thu') return;
+        const sec = S.recLen / S.FsThu;
+        const last = S.recChunks[S.recChunks.length - 1];
+        let pk = 0;
+        if (last) for (let i = 0; i < last.length; i++) if (Math.abs(last[i]) > pk) pk = Math.abs(last[i]);
+        setStatus(`Đang thu micro (${S.FsThu} Hz): ${sec.toFixed(1)} / ${maxSec} s | Đỉnh: ${pk.toFixed(2)}. Bấm DỪNG khi phát xong.`, sec / maxSec);
+        if (last) drawWaveform('cvLiveMic', last, S.FsThu, '#407da8');
+      }, 250);
+      setStatus(`Đang thu từ micro (${S.FsThu} Hz)... Bấm DỪNG để kết thúc và giải mã.`, 0);
+    } catch (e) {
+      S.task = '';
+      setStatus('Không mở được micro: ' + e.message);
+      alert('Không mở được micro: ' + e.message + '\n\nLưu ý: Trên điện thoại, cần truy cập qua HTTPS (như GitHub Pages) và cấp quyền Micro.');
+    }
+  });
+
+  async function stopRecordingAndDecode() {
+    clearInterval(S.recTimer); S.recTimer = null;
+    if (S.recNode) { S.recNode.disconnect(); S.recNode = null; }
+    if (S.recStream) { S.recStream.getTracks().forEach(t => t.stop()); S.recStream = null; }
+    S.task = '';
+    const merged = new Float32Array(S.recLen);
+    let off = 0;
+    for (const c of S.recChunks) { merged.set(c, off); off += c.length; }
+    S.recChunks = [];
+    if (merged.length < 0.05 * S.FsThu) {
+      setStatus('Đoạn thu quá ngắn. Hãy thu lại.'); return;
+    }
+    S.tinThu = merged;
+    await runDecode(false);
+  }
+
+  $('btnStop').addEventListener('click', () => {
+    S.cancel = true;
+    if (S.task === 'phat') {
+      clearInterval(S.playTimer); S.playTimer = null;
+      if (S.srcNode) { try { S.srcNode.stop(); } catch (_) {} S.srcNode = null; }
+      S.task = '';
+      setStatus('Đã dừng phát.');
+    } else if (S.task === 'thu') {
+      stopRecordingAndDecode();
+    } else if (S.task === 'xuly') {
+      setStatus('Đang dừng giải mã...');
+    } else {
+      setStatus('Đã dừng.');
+    }
+  });
+
+  $('btnLoadWav').addEventListener('click', () => {
+    if (S.task) { setStatus('Đang có tác vụ. Bấm DỪNG trước.'); return; }
+    $('fileWav').value = '';
+    $('fileWav').click();
+  });
+
+  $('fileWav').addEventListener('change', async ev => {
+    const file = ev.target.files[0];
+    if (!file) return;
+    try {
+      const ab = await file.arrayBuffer();
+      const wav = decodeWavBuffer(ab);
+      S.tinThu = wav.samples;
+      S.FsThu = wav.sampleRate;
+      await runDecode(false);
+    } catch (e) { setStatus('Lỗi đọc WAV: ' + e.message); alert(e.message); }
+  });
+
+  $('btnSaveRxWav').addEventListener('click', () => {
+    if (!S.tinThu) { setStatus('Chưa có tín hiệu thu để lưu.'); return; }
+    downloadBlob(encodeWav(S.tinThu, S.FsThu), 'song_thu.wav');
+    setStatus('Đã lưu file song_thu.wav.');
+  });
+
+  $('btnDecodeAgain').addEventListener('click', () => {
+    if (!S.tinThu) { setStatus('Chưa có tín hiệu thu.'); return; }
+    if (S.task) { setStatus('Đang có tác vụ.'); return; }
+    runDecode(false);
+  });
+
+  async function runDecode(fromSim) {
+    S.task = 'xuly'; S.cancel = false; S.rx = null;
+    try {
+      const rxBaud = Number($('selRxBaud').value);
+      S.rx = await giaiMaTinHieu(S.tinThu, S.FsThu, async (pct, msg) => {
+        setStatus(`${Math.round(pct * 100)}% | ${msg}`, pct);
+        return !S.cancel;
+      }, rxBaud);
+      S.task = '';
+      setStatus(S.rx.ThongBao, null);
+      renderRxResults(fromSim);
+      switchTab('ketqua');
+    } catch (e) {
+      S.task = '';
+      setStatus('Lỗi giải mã: ' + e.message, null);
+    }
+  }
+
+  function renderRxResults(fromSim) {
+    const r = S.rx;
+    $('rxInfo').textContent = r.ThongBao;
+    const dlStr = r.DoLoiDB ? r.DoLoiDB.map(v => v.toFixed(1)).join('  ') : '—';
+    let extra = '';
+    if (fromSim && r.ThanhCong && S.nguon) {
+      let err = 0;
+      const b1 = S.nguon.Bits, b2 = r.DuLieu.Bits;
+      const n = Math.min(b1.length, b2.length);
+      for (let i = 0; i < n; i++) if (b1[i] !== b2[i]) err++;
+      extra = `\nBER mô phỏng: ${(err / Math.max(1, b1.length)).toExponential(2)} (${err}/${b1.length} bit lỗi)`;
+    }
+    $('rxReport').textContent =
+      `${r.ThongBao}\n` +
+      `Header lỗi: ${r.SoHeaderLoi} | Payload CRC lỗi: ${r.SoGoiCRCLoi} | Gói lặp hợp lệ: ${r.SoGoiLap}\n` +
+      `Từ mã Hamming có thử sửa: ${r.SoTuCanSua} | Mẫu gần clipping: ${(100 * r.TiLeCatDinh).toFixed(2)}%\n` +
+      `Độ lợi kênh tại ${C.F2.join(' / ')} Hz (dB): ${dlStr}${extra}`;
+
+    const box = $('rxText');
+    if (r.ThanhCong) {
+      box.textContent = r.DuLieu.VanBan;
+      box.classList.add('ok');
+      const bits256 = Array.from(r.DuLieu.Bits.subarray(0, 256)).join('');
+      $('rxBitsText').textContent = bits256;
+      drawStem('cvRxBytes', r.DuLieu.Bytes, 64, '#407da8', 0, 255);
+    } else {
+      box.textContent = r.ThongBao + '\n(Không hiển thị nội dung khi chưa xác nhận CRC toàn bản tin.)';
+      box.classList.remove('ok');
+      $('rxBitsText').textContent = r.BitsGiaiMa ? Array.from(r.BitsGiaiMa.subarray(0, 256)).join('') : 'Chưa có dữ liệu.';
+    }
+    drawWaveform('cvLiveMic', S.tinThu, S.FsThu, '#407da8');
+    redrawRxPlots();
+  }
+
+  $('btnCopyText').addEventListener('click', async () => {
+    if (!S.rx || !S.rx.ThanhCong) { setStatus('Chưa có văn bản hợp lệ để sao chép.'); return; }
+    try {
+      await navigator.clipboard.writeText(S.rx.DuLieu.VanBan);
+      setStatus('Đã sao chép văn bản nhận vào bộ nhớ tạm.');
+    } catch (_) { setStatus('Không thể tự sao chép; bạn có thể bôi đen trực tiếp.'); }
+  });
+
+  $('btnSaveText').addEventListener('click', () => {
+    if (!S.rx || !S.rx.ThanhCong) { setStatus('Chưa có văn bản hợp lệ để lưu.'); return; }
+    downloadBlob(new Blob([S.rx.DuLieu.VanBan], { type: 'text/plain;charset=utf-8' }), 'van_ban_nhan.txt');
+    setStatus('Đã lưu file van_ban_nhan.txt.');
+  });
+
+  function downloadBlob(blob, filename) {
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url; a.download = filename;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 3000);
+  }
+
+  // --- Canvas Drawing Helpers ---
+  function prepCanvas(id) {
+    const cv = $(id);
+    if (!cv) return null;
+    const rect = cv.getBoundingClientRect();
+    const w = Math.max(260, Math.round(rect.width || 320));
+    const h = Math.max(150, Math.round(rect.height || 175));
+    const dpr = window.devicePixelRatio || 1;
+    cv.width = w * dpr; cv.height = h * dpr;
+    const ctx = cv.getContext('2d');
+    ctx.scale(dpr, dpr);
+    ctx.clearRect(0, 0, w, h);
+    // Light grid
+    ctx.strokeStyle = '#e9eef6'; ctx.lineWidth = 1;
+    for (let i = 1; i < 4; i++) {
+      const y = (h * i) / 4;
+      ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke();
+    }
+    return { ctx, w, h };
+  }
+
+  function drawStem(id, arr, maxN, color, yMin, yMax) {
+    const p = prepCanvas(id); if (!p || !arr || !arr.length) return;
+    const { ctx, w, h } = p;
+    const n = Math.min(maxN, arr.length);
+    const pad = 16;
+    const mapX = i => pad + (i / Math.max(1, n - 1)) * (w - 2 * pad);
+    const mapY = v => h - pad - ((v - yMin) / (yMax - yMin)) * (h - 2 * pad);
+    const y0 = mapY(0);
+    ctx.strokeStyle = color; ctx.fillStyle = color; ctx.lineWidth = 1.5;
+    for (let i = 0; i < n; i++) {
+      const x = mapX(i), y = mapY(arr[i]);
+      ctx.beginPath(); ctx.moveTo(x, y0); ctx.lineTo(x, y); ctx.stroke();
+      ctx.beginPath(); ctx.arc(x, y, 2.5, 0, Math.PI * 2); ctx.fill();
+    }
+  }
+
+  function drawBits(id, bits, maxN, color) {
+    const p = prepCanvas(id); if (!p || !bits || !bits.length) return;
+    const { ctx, w, h } = p;
+    const n = Math.min(maxN, bits.length);
+    const pad = 16;
+    const mapX = i => pad + (i / n) * (w - 2 * pad);
+    const mapY = v => h - pad - ((v + 0.15) / 1.3) * (h - 2 * pad);
+    ctx.strokeStyle = color; ctx.lineWidth = 1.8;
+    ctx.beginPath();
+    for (let i = 0; i < n; i++) {
+      const x1 = mapX(i), x2 = mapX(i + 1), y = mapY(bits[i]);
+      if (i === 0) ctx.moveTo(x1, y); else ctx.lineTo(x1, y);
+      ctx.lineTo(x2, y);
+    }
+    ctx.stroke();
+  }
+
+  function drawWaveform(id, x, Fs, color) {
+    const p = prepCanvas(id); if (!p || !x || !x.length) return;
+    const { ctx, w, h } = p;
+    const pad = 12;
+    let mx = 1e-6;
+    for (let i = 0; i < x.length; i++) if (Math.abs(x[i]) > mx) mx = Math.abs(x[i]);
+    const cols = w - 2 * pad;
+    const step = Math.max(1, Math.floor(x.length / cols));
+    ctx.strokeStyle = color; ctx.lineWidth = 1.1;
+    ctx.beginPath();
+    for (let c = 0; c < cols; c++) {
+      const s = c * step, e = Math.min(x.length, s + step);
+      let lo = 1e9, hi = -1e9;
+      for (let i = s; i < e; i++) { if (x[i] < lo) lo = x[i]; if (x[i] > hi) hi = x[i]; }
+      const px = pad + c;
+      const y1 = h / 2 - (hi / mx) * (h / 2 - pad);
+      const y2 = h / 2 - (lo / mx) * (h / 2 - pad);
+      ctx.moveTo(px, y1); ctx.lineTo(px, y2);
+    }
+    ctx.stroke();
+  }
+
+  function drawTxFskSymbols() {
+    const p = prepCanvas('cvTxWave'); if (!p || !S.tx) return;
+    const { ctx, w, h } = p;
+    const tx = S.tx;
+    $('lblTxWave').textContent = `4. ${tx.M}-FSK · ${tx.Baud} baud · 8 ký hiệu đầu`;
+    const colors = ['#528cb3', '#8a70b3', '#4a9c82', '#ba7a85'];
+    const soKH = Math.min(8, tx.KyHieu.length);
+    const N = Math.round(C.Fs / tx.Baud);
+    const total = soKH * N;
+    const pad = 12;
+    for (let k = 0; k < soKH; k++) {
+      ctx.strokeStyle = colors[tx.KyHieu[k]]; ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      const dec = Math.max(1, Math.floor(total / (w * 2)));
+      for (let i = 0; i < N; i += dec) {
+        const idx = k * N + i;
+        const px = pad + (idx / total) * (w - 2 * pad);
+        const py = h / 2 - (tx.SongDuLieu[idx] / 0.9) * (h / 2 - pad);
+        if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+      }
+      ctx.stroke();
+    }
+  }
+
+  function drawCarriers() {
+    const p = prepCanvas('cvTxCarriers'); if (!p || !S.tx) return;
+    const { ctx, w, h } = p;
+    const f = S.tx.M === 2 ? C.F2 : C.F4;
+    const colors = ['#528cb3', '#8a70b3', '#4a9c82', '#ba7a85'];
+    const pad = 14, pts = 260;
+    const Tshow = 0.0025; // 2.5 ms zoomed so carrier cycles are clearly visible
+    f.forEach((fk, idx) => {
+      ctx.strokeStyle = colors[idx]; ctx.lineWidth = 1.3;
+      ctx.beginPath();
+      for (let i = 0; i < pts; i++) {
+        const t = (i / (pts - 1)) * Tshow;
+        const px = pad + (i / (pts - 1)) * (w - 2 * pad);
+        const py = h / 2 - Math.sin(2 * Math.PI * fk * t) * (h / 2 - pad - 10);
+        if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+      }
+      ctx.stroke();
+    });
+    ctx.font = '11px sans-serif';
+    f.forEach((fk, idx) => {
+      ctx.fillStyle = colors[idx];
+      ctx.fillText(`${fk} Hz`, pad + idx * 62, 13);
+    });
+  }
+
+  function drawSpectrum() {
+    const p = prepCanvas('cvTxSpec'); if (!p || !S.tx) return;
+    const { ctx, w, h } = p;
+    const seg = S.tx.SongDuLieu.subarray(0, Math.min(S.tx.SongDuLieu.length, 32768));
+    const Nfft = nextPow2(seg.length);
+    const re = new Float64Array(Nfft), im = new Float64Array(Nfft);
+    for (let i = 0; i < seg.length; i++) {
+      const win = Math.sin(Math.PI * i / (seg.length - 1)) ** 2;
+      re[i] = seg[i] * win;
+    }
+    fftInPlace(re, im, false);
+    const maxBin = Math.min(Nfft / 2, Math.floor(5000 * Nfft / C.Fs));
+    let maxMag = 1e-12;
+    const mags = new Float64Array(maxBin);
+    for (let i = 0; i < maxBin; i++) {
+      const m = Math.hypot(re[i], im[i]);
+      mags[i] = m; if (m > maxMag) maxMag = m;
+    }
+    const pad = 16;
+    ctx.strokeStyle = '#407da8'; ctx.lineWidth = 1.3;
+    ctx.beginPath();
+    for (let i = 0; i < maxBin; i++) {
+      const db = Math.max(-70, 20 * Math.log10(mags[i] / maxMag + 1e-9));
+      const px = pad + (i / (maxBin - 1)) * (w - 2 * pad);
+      const py = h - pad - ((db + 70) / 73) * (h - 2 * pad);
+      if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+    }
+    ctx.stroke();
+    ctx.fillStyle = '#64708a'; ctx.font = '10px sans-serif';
+    ctx.fillText('0 Hz', pad, h - 3);
+    ctx.fillText('2.5 kHz', w / 2 - 18, h - 3);
+    ctx.fillText('5 kHz', w - pad - 28, h - 3);
+  }
+
+  function drawSyncPlot() {
+    const p = prepCanvas('cvRxSync'); if (!p || !S.rx || !S.rx.DongBo || !S.rx.DongBo.length) return;
+    const { ctx, w, h } = p;
+    const d = S.rx.DongBo, pad = 14;
+    ctx.strokeStyle = '#407da8'; ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    for (let i = 0; i < d.length; i++) {
+      const px = pad + (i / Math.max(1, d.length - 1)) * (w - 2 * pad);
+      const py = h - pad - d[i] * (h - 2 * pad);
+      if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+    }
+    ctx.stroke();
+    // Threshold line
+    const yTh = h - pad - C.NguongDongBo * (h - 2 * pad);
+    ctx.strokeStyle = '#8063ab'; ctx.setLineDash([5, 4]);
+    ctx.beginPath(); ctx.moveTo(pad, yTh); ctx.lineTo(w - pad, yTh); ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.fillStyle = '#8063ab'; ctx.font = '10.5px sans-serif';
+    ctx.fillText(`Ngưỡng ${C.NguongDongBo}`, pad + 4, yTh - 4);
+  }
+
+  function redrawTxPlots() {
+    if (!S.tx) return;
+    drawStem('cvTxBytes', S.nguon.Bytes, 64, '#407da8', 0, 255);
+    drawBits('cvTxBits', S.nguon.Bits, 64, '#407da8');
+    drawBits('cvTxHamming', S.tx.BitsMa, 96, '#8063ab');
+    drawTxFskSymbols();
+    drawCarriers();
+    drawSpectrum();
+  }
+
+  function redrawRxPlots() {
+    if (S.tinThu) drawWaveform('cvRxRaw', S.tinThu, S.FsThu, '#407da8');
+    if (!S.rx) return;
+    if (S.rx.TinHieuLoc) drawWaveform('cvRxFilt', S.rx.TinHieuLoc, S.rx.Fs, '#8063ab');
+    drawSyncPlot();
+    if (S.rx.ThanhCong) {
+      $('lblRxBits').textContent = '4. Bit dữ liệu khôi phục · CRC đạt';
+      drawBits('cvRxBits', S.rx.DuLieu.Bits, 64, '#267358');
+    } else if (S.rx.BitsGiaiMa) {
+      $('lblRxBits').textContent = '4. Bit sau Hamming · CHƯA xác nhận toàn bản tin';
+      drawBits('cvRxBits', S.rx.BitsGiaiMa, 64, '#b83b46');
+    }
+  }
+
+  window.addEventListener('resize', () => { redrawTxPlots(); redrawRxPlots(); });
+  // Initial prepare
+  prepareTx();
+}
+
+// Export for Node.js verification if needed
+if (typeof module !== 'undefined' && module.exports) {
+  module.exports = {
+    C, cauHinhTheoBaud, chuanBiDuLieu, khoiPhucDuLieu, byteSangBit, bitSangByte, crc16,
+    maHamming, giaiHamming, taoChuoiPN, taoChirp, dieuCheFSK, taoTinHieu,
+    kenhMoPhong, boLocFIR, giaiMaTinHieu, encodeWav, decodeWavBuffer
+  };
+}
+</script>
+</body>
+</html>
